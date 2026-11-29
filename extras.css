@@ -1,0 +1,62 @@
+/* extras.css: layout controls, focus mode, AI helper, commands, checker, restore points */
+.tabs .tbx { padding: 7px 12px; font-size: 14px !important; font-weight: 500; border: 1px solid #27403c; border-radius: 8px; margin: 0 0 6px 6px; background: #142021; color: #cfe0db; white-space: nowrap; border-bottom: 1px solid #27403c; }
+.tabs .tbx:hover { border-color: var(--green); color: #fff; background: #1b2d2d; }
+.tabs .tbx.first { margin-left: auto; }
+.tabs .tbx kbd { font: 600 11px var(--font-body); background: #0b1213; border: 1px solid #2c4743; border-radius: 4px; padding: 1px 5px; margin-left: 6px; color: #8d9d99; }
+body.rib-min #ribbon { display: none; }
+#rs-l, #rs-r { position: fixed; z-index: 72; top: var(--rib-h, 190px); bottom: 0; width: 8px; cursor: col-resize; background: transparent; touch-action: none; }
+#rs-l { left: calc(var(--left, 270px) - 4px); } #rs-r { right: calc(var(--right, 320px) - 4px); }
+#rs-l:hover, #rs-r:hover, #rs-l.drag, #rs-r.drag { background: rgba(46, 224, 107, .45); }
+#lp-tog, #rp-tog { position: fixed; z-index: 73; top: calc(var(--rib-h, 190px) + 12px); height: 34px; min-width: 26px; padding: 0 9px; background: #142021; color: #e9f0ed; border: 1px solid #2c4743; font: 600 13px var(--font-body); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+#lp-tog { left: var(--left, 270px); border-radius: 0 8px 8px 0; border-left: 0; }
+#rp-tog { right: var(--right, 320px); border-radius: 8px 0 0 8px; border-right: 0; }
+#lp-tog:hover, #rp-tog:hover { border-color: var(--green); background: #1b2d2d; }
+body.lp-off #leftp, body.rp-off #rightp { display: none !important; }
+body:not(.editing) #rs-l, body:not(.editing) #rs-r, body:not(.editing) #lp-tog, body:not(.editing) #rp-tog, body:not(.editing) #aidock, body:not(.editing) #focus-pill,
+body.previewing #rs-l, body.previewing #rs-r, body.previewing #lp-tog, body.previewing #rp-tog, body.previewing #aidock,
+body.view-wires #rs-l, body.view-wires #lp-tog { display: none !important; }
+body.view-wires #aidock { display: none !important; }
+@media (max-width: 1199px) { #rs-l, #rs-r, #lp-tog, #rp-tog { display: none !important; } .tabs .tbx span { display: none; } .tabs .tbx kbd { display: none; } }
+/* focus mode: only the wiki */
+body.focus #editui, body.focus #leftp, body.focus #rightp, body.focus #rs-l, body.focus #rs-r, body.focus #lp-tog, body.focus #rp-tog { display: none !important; }
+body.editing.focus { padding: 0 !important; }
+body.editing.focus .top { top: 0; }
+#focus-pill { position: fixed; z-index: 95; right: 14px; bottom: 14px; display: none; gap: 8px; align-items: center; padding: 10px 14px; background: #0b1213; color: #e9f0ed; border: 1px solid #2c4743; border-radius: 999px; font: 600 14px var(--font-body); box-shadow: 0 8px 30px rgba(0, 0, 0, .55); cursor: pointer; }
+#focus-pill:hover { border-color: var(--green); }
+body.focus #focus-pill { display: inline-flex; }
+/* AI helper */
+#aidock { position: fixed; z-index: 80; right: calc(var(--right, 320px) + 16px); bottom: 16px; width: 360px; max-width: calc(100vw - 24px); max-height: min(78vh, 640px); display: flex; flex-direction: column; background: #0b1213; color: #e9f0ed; border: 1px solid #2f4b45; border-radius: 12px; box-shadow: 0 14px 50px rgba(0, 0, 0, .6); font: 15px/1.45 var(--font-body); }
+#aidock[hidden] { display: none !important; }
+#aidock .ai-h { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: grab; border-bottom: 1px solid #1f2b2c; user-select: none; touch-action: none; }
+#aidock .ai-h b { flex: 1; font-size: 16px; }
+#aidock .ai-h button { background: transparent; border: 0; color: #aebdb9; font-size: 18px; cursor: pointer; padding: 2px 8px; border-radius: 6px; }
+#aidock .ai-h button:hover { background: #1b2d2d; color: #fff; }
+#aidock .ai-b { padding: 12px; overflow-y: auto; display: grid; gap: 12px; }
+#aidock.min .ai-b { display: none; }
+#aidock h4 { margin: 0 0 6px; font-size: 14px; color: #8d9d99; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+#aidock .ai-sel { padding: 8px 10px; background: #101c1c; border: 1px dashed #2c4743; border-radius: 8px; font-size: 14px; color: #cfe0db; max-height: 70px; overflow: auto; }
+#aidock .ai-sel.none { color: #8d9d99; }
+#aidock .ai-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#aidock button.chip, #aidock .ai-go { padding: 8px 11px; font: 500 14px var(--font-body); color: #e9f0ed; background: #142021; border: 1px solid #2c4743; border-radius: 8px; cursor: pointer; }
+#aidock button.chip:hover, #aidock .ai-go:hover { border-color: var(--green); background: #1b2d2d; }
+#aidock .ai-go.primary { background: var(--green); color: #04130a; border-color: var(--green); font-weight: 600; }
+#aidock textarea, #aidock select { width: 100%; box-sizing: border-box; padding: 9px 10px; font: 15px var(--font-body); color: #e9f0ed; background: #101c1c; border: 1px solid #2c4743; border-radius: 8px; }
+#aidock textarea { min-height: 64px; resize: vertical; }
+#aidock .ai-out { padding: 10px; background: #0f2418; border: 1px solid #1f5a36; border-radius: 8px; white-space: pre-wrap; font-size: 14.5px; max-height: 220px; overflow: auto; }
+#aidock .ai-note { font-size: 13px; color: #8d9d99; }
+#aidock .ai-busy { color: var(--green); font-size: 14px; }
+/* dialogs */
+dialog.xdlg { width: min(640px, calc(100vw - 24px)); background: #0b1213; color: #e9f0ed; border: 1px solid #2f4b45; border-radius: 12px; padding: 0; font: 15px/1.45 var(--font-body); }
+dialog.xdlg::backdrop { background: rgba(0, 0, 0, .7); }
+.xdlg .x-h { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #1f2b2c; }
+.xdlg .x-h b { font-size: 19px; } .xdlg .x-b { padding: 14px 16px; max-height: 64vh; overflow: auto; }
+.xdlg button { font: inherit; color: inherit; cursor: pointer; } .xdlg .x-x { background: transparent; border: 0; font-size: 22px; padding: 0 8px; color: #aebdb9; }
+.xdlg .x-btn { padding: 8px 12px; background: #142021; border: 1px solid #2c4743; border-radius: 8px; font-size: 14px; }
+.xdlg .x-btn:hover { border-color: var(--green); background: #1b2d2d; } .xdlg .x-btn.danger { color: #ff8a80; border-color: #5a2a27; }
+.xdlg input[type=text], .xdlg input[type=search] { width: 100%; box-sizing: border-box; padding: 11px 12px; font: 16px var(--font-body); color: #e9f0ed; background: #101c1c; border: 1px solid #2c4743; border-radius: 8px; }
+.xrow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid #1f2b2c; margin-top: 8px; background: #0d1718; }
+.xrow > div { flex: 1; min-width: 0; } .xrow small { display: block; color: #8d9d99; font-size: 13px; }
+.xrow .lvl { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #3a2a10; color: #ffcf6b; } .xrow .lvl.fix { background: #3a1614; color: #ff8a80; }
+#cmdk ul { list-style: none; margin: 10px 0 0; padding: 0; max-height: 52vh; overflow: auto; }
+#cmdk li { padding: 10px 12px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
+#cmdk li small { color: #8d9d99; } #cmdk li.on, #cmdk li:hover { background: #17302f; outline: 1px solid var(--green); }
