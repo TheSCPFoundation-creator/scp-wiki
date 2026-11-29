@@ -267,3 +267,33 @@ footer a { text-decoration: underline; }
   .acc-btn { padding: 8px 10px; font-size: 13px; }
   .mod-btn span { display: none; }
 }
+
+/* ---- glass page dock: the page links live in a floating glass bar at the bottom ---- */
+.top { backdrop-filter: none; }
+.top .menu-btn, .top #menu-btn { display: none !important; }
+body .top nav.nav {
+  display: flex !important; position: fixed; z-index: 60; flex-direction: row; margin: 0; gap: 4px; padding: 6px;
+  left: 50%; transform: translateX(-50%); right: auto; top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--fg) 28%, transparent);
+  background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.05)), color-mix(in srgb, var(--surface, #111) 52%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7);
+  box-shadow: 0 12px 36px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.10), inset 0 0 18px rgba(255,255,255,.06);
+}
+body .top nav.nav::-webkit-scrollbar { display: none; }
+body .top .nav a {
+  flex: none; padding: 11px 20px; font: 600 15px/1 var(--nav-font); letter-spacing: .02em; text-transform: none; color: var(--fg); border-radius: 999px;
+  background: transparent; box-shadow: none; border: 1px solid transparent; transition: background .15s, box-shadow .15s, transform .15s;
+}
+body .top .nav a:hover { background: rgba(255,255,255,.12); color: var(--fg); transform: translateY(-1px); }
+body .top .nav a[aria-current="page"], body.nav-x .top .nav a[aria-current="page"] {
+  color: var(--green); border-radius: 999px; border-color: rgba(255,255,255,.35);
+  background: radial-gradient(120% 140% at 30% 15%, rgba(255,255,255,.38), rgba(255,255,255,.08) 55%, rgba(255,255,255,.02));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 6px rgba(255,255,255,.12), 0 2px 12px color-mix(in srgb, var(--green) 35%, transparent);
+}
+body .top .nav a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+#site-footer { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 640px) { body .top nav.nav a { padding: 10px 11px; font-size: 13.5px; } body .top nav.nav { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } }
+/* editor: centre the dock in the visible wiki area, keep it clear of the wires screen */
+body.editing:not(.focus):not(.previewing) .top nav.nav { left: calc(var(--left, 0px) + (100vw - var(--left, 0px) - var(--right, 0px)) / 2); }
+body.view-wires .top nav.nav { display: none !important; }
+@media (max-width: 1199px) { body.editing:not(.focus):not(.previewing) .top nav.nav { left: 50%; } }

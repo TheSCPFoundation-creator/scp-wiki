@@ -58,7 +58,7 @@
   $('.tabs').addEventListener('dblclick', function (e) { if (e.target.closest('[data-tab]')) { ui.ribMin = !ui.ribMin; applyUi(); saveUi(); } });
   W.on('rendered', function () { if (!b.dataset.xi && W.mode.edit) { b.dataset.xi = 1; applyUi(); } });
   applyUi();
-  var _mo = new MutationObserver(function () { if (!b.classList.contains('editing')) { b.classList.remove('focus'); } }); _mo.observe(b, { attributes: true, attributeFilter: ['class'] });
+  var _mo = new MutationObserver(function () { if (!b.classList.contains('editing') && b.classList.contains('focus')) { b.classList.remove('focus'); } }); _mo.observe(b, { attributes: true, attributeFilter: ['class'] });
 
   /* ---------- dialogs ---------- */
   function dlg(id, title) {

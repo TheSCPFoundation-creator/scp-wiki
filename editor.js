@@ -322,7 +322,7 @@
   function pageProps() {
     var p = W.page(pageId());
     return '<h3 class="pt">Page settings</h3><p class="hint">Click any text, card or section on the page to edit it. Use “Add a section” to build the page.</p>' +
-      fText('Page name', function () { return p.title; }, function (v) { p.title = v || 'Untitled'; }, { canvas: 1, left: 1 }) + fTog('Show in the top menu', function () { return p.nav; }, function (v) { p.nav = v; }, { canvas: 1, left: 1 }) +
+      fText('Page name', function () { return p.title; }, function (v) { p.title = v || 'Untitled'; }, { canvas: 1, left: 1 }) + fTog('Show in the bottom menu', function () { return p.nav; }, function (v) { p.nav = v; }, { canvas: 1, left: 1 }) +
       '<div class="pf-row wrap">' + fBtn('Move earlier', function () { if (W.ops.movePage(p.id, -1)) { changed({ canvas: 1, left: 1 }); } }, 'left') + fBtn('Move later', function () { if (W.ops.movePage(p.id, 1)) { changed({ canvas: 1, left: 1 }); } }, 'right') + fBtn('Duplicate page', function () { var n = W.ops.dupPage(p.id); changed({ left: 1 }); location.hash = n.id; toast('Page duplicated.'); }, 'copy') +
       fBtn('Delete page', function () { var snap = JSON.stringify(D()); if (W.ops.delPage(p.id)) { changed({}); location.hash = D().pages[0].id; renderLeft(); toast('Page deleted.', 'Undo', function () { W.undo(); }); } else toast('You need at least one page.'); }, 'trash', 'danger') + '</div>';
   }
