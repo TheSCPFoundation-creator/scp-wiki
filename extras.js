@@ -58,8 +58,8 @@
   $('.tabs').addEventListener('dblclick', function (e) { if (e.target.closest('[data-tab]')) { ui.ribMin = !ui.ribMin; applyUi(); saveUi(); } });
   W.on('rendered', function () { if (!b.dataset.xi && W.mode.edit) { b.dataset.xi = 1; applyUi(); } });
   applyUi();
-  var BUILD = 'build d2: glass dock + exit fix'; document.documentElement.setAttribute('data-build', 'd2');
-  (function () { var t = $('.tb-title'); if (t) { var s = document.createElement('small'); s.style.cssText = 'font-weight:400;opacity:.55;margin-left:8px'; s.textContent = 'build d2'; t.appendChild(s); } })();
+  var BUILD = 'build d3: glass dock + exit fix'; document.documentElement.setAttribute('data-build', 'd3');
+  (function () { var t = $('.tb-title'); if (t) { var s = document.createElement('small'); s.style.cssText = 'font-weight:400;opacity:.55;margin-left:8px'; s.textContent = 'build d3'; t.appendChild(s); } })();
   var _mo = new MutationObserver(function () { if (!b.classList.contains('editing') && b.classList.contains('focus')) { b.classList.remove('focus'); } }); _mo.observe(b, { attributes: true, attributeFilter: ['class'] });
 
   /* ---------- dialogs ---------- */

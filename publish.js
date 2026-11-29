@@ -15,23 +15,29 @@
   async function ghUpdate(txt) {
     var g = gh(), path = (g.path || 'edits.js').split('/').map(encodeURIComponent).join('/'), br = g.branch || 'main';
     var url = 'https://api.github.com/repos/' + encodeURIComponent(g.owner) + '/' + encodeURIComponent(g.repo) + '/contents/' + path;
-    var h = { Authorization: 'Bearer ' + token(), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, sha;
-    var r = await fetch(url + '?ref=' + encodeURIComponent(br), { headers: h });
-    if (r.status === 200) sha = (await r.json()).sha; else if (r.status === 401) throw new Error('GitHub did not accept the token.'); else if (r.status !== 404) throw new Error('GitHub said ' + r.status + ' when looking for ' + (g.path || 'edits.js') + '.');
-    var body = { message: 'Update site from the mod editor', content: b64(txt), branch: br }; if (sha) body.sha = sha;
-    r = await fetch(url, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, h), body: JSON.stringify(body) });
-    if (!r.ok) {
-      var j = {}; try { j = await r.json(); } catch (e) {} var gm = j.message ? ' (GitHub says: ' + j.message + ')' : '', rn = g.owner + '/' + g.repo;
-      if (r.status === 401) throw new Error('GitHub did not accept the token. It may be mistyped or expired. Make a new one.' + gm);
-      if (r.status === 403 || r.status === 404) {
-        var rr = await fetch('https://api.github.com/repos/' + encodeURIComponent(g.owner) + '/' + encodeURIComponent(g.repo), { headers: h });
-        if (rr.status === 404) throw new Error('GitHub cannot find ' + rn + ' with this token. Check the Owner and Repository spelling, and that the token was given this repository under "Repository access".' + gm);
-        if (rr.ok) throw new Error('The token can see ' + rn + ' but is not allowed to change it. On the token page set Repository permissions, Contents, to "Read and write" (not "Read-only"), then save.' + gm);
-        throw new Error('GitHub refused the update (' + r.status + '). Check the token has Contents: Read and write for ' + rn + '.' + gm);
-      }
-      if (r.status === 422 || r.status === 409) throw new Error('GitHub rejected the save. The branch "' + br + '" may not exist (try master), or the file changed at the same time. Try again.' + gm);
-      throw new Error((j.message || 'GitHub error ' + r.status));
+    var h = { Authorization: 'Bearer ' + token(), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    var r, j;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      var sha;
+      r = await fetch(url + '?ref=' + encodeURIComponent(br) + '&_=' + Date.now(), { headers: h, cache: 'no-store' });
+      if (r.status === 200) sha = (await r.json()).sha; else if (r.status === 401) throw new Error('GitHub did not accept the token.'); else if (r.status !== 404) throw new Error('GitHub said ' + r.status + ' when looking for ' + (g.path || 'edits.js') + '.');
+      var body = { message: 'Update site from the mod editor', content: b64(txt), branch: br }; if (sha) body.sha = sha;
+      r = await fetch(url, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, h), body: JSON.stringify(body), cache: 'no-store' });
+      if (r.ok) return;
+      if ((r.status === 409 || r.status === 422) && attempt < 2) { await new Promise(function (ok) { setTimeout(ok, 700); }); continue; }
+      break;
     }
+    j = {}; try { j = await r.json(); } catch (e) {}
+    var gm = j.message ? ' (GitHub says: ' + j.message + ')' : '', rn = g.owner + '/' + g.repo;
+    if (r.status === 401) throw new Error('GitHub did not accept the token. It may be mistyped or expired. Make a new one.' + gm);
+    if (r.status === 403 || r.status === 404) {
+      var rr = await fetch('https://api.github.com/repos/' + encodeURIComponent(g.owner) + '/' + encodeURIComponent(g.repo), { headers: h });
+      if (rr.status === 404) throw new Error('GitHub cannot find ' + rn + ' with this token. Check the Owner and Repository spelling, and that the token was given this repository under "Repository access".' + gm);
+      if (rr.ok) throw new Error('The token can see ' + rn + ' but is not allowed to change it. On the token page set Repository permissions, Contents, to "Read and write" (not "Read-only"), then save.' + gm);
+      throw new Error('GitHub refused the update (' + r.status + '). Check the token has Contents: Read and write for ' + rn + '.' + gm);
+    }
+    if (r.status === 422 || r.status === 409) throw new Error('GitHub says the file changed while saving, even after retrying. Wait 10 seconds and press Update site again. If it keeps happening, check the Branch box says the right branch name (main or master).' + gm);
+    throw new Error(j.message || 'GitHub error ' + r.status);
   }
 
   /* ---------- Claude preview: shared live data ---------- */
@@ -57,7 +63,12 @@
   }
 
   /* ---------- the button ---------- */
+  var running = false;
   P.run = async function () {
+    if (running) return { done: [], fails: ['An update is already running. Wait a few seconds.'] }; running = true;
+    try { return await P.run2(); } finally { running = false; }
+  };
+  P.run2 = async function () {
     W.flush(); if (!W.rev) W.rev = Date.now(); var txt = W.exportText(), done = [], fails = [];
     if (ghReady()) { try { await ghUpdate(txt); done.push('GitHub'); } catch (e) { fails.push(e.message || 'GitHub failed.'); } }
     if (P.db) { try { await dbWrite(); done.push('the live preview'); } catch (e) { fails.push('Only editors of this preview can update it.'); } }
