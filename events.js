@@ -52,21 +52,21 @@
   /* ---------- what visitors see ---------- */
   var css = document.createElement('style');
   css.textContent = [
-    '#ev-full{position:fixed;inset:0;z-index:120;overflow:auto;display:grid;place-items:center;padding:24px;background:#050707;color:#f2f6f4;font-family:var(--font-body)}',
-    '#ev-full .ev-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.42;filter:saturate(.9)}',
-    '#ev-full .ev-shade{position:absolute;inset:0;background:radial-gradient(90% 80% at 50% 45%,color-mix(in srgb,var(--ev) 22%,transparent),rgba(4,6,6,.88) 70%),linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.6))}',
-    '#ev-full .ev-card{position:relative;max-width:760px;text-align:center;display:grid;gap:18px;justify-items:center}',
+    '.evl.ev-fullc{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;padding:24px;background:#050707;color:#f2f6f4;font-family:var(--font-body)}',
+    '.ev-fullc .ev-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.42;filter:saturate(.9)}',
+    '.ev-fullc .ev-shade{position:absolute;inset:0;background:radial-gradient(90% 80% at 50% 45%,color-mix(in srgb,var(--ev) 22%,transparent),rgba(4,6,6,.88) 70%),linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.6))}',
+    '.ev-fullc .ev-card{position:relative;max-width:760px;text-align:center;display:grid;gap:18px;justify-items:center}',
     '.ev-tag{display:inline-flex;align-items:center;gap:9px;padding:7px 14px;border:1px solid color-mix(in srgb,var(--ev) 70%,transparent);border-radius:999px;font:600 13px var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ev);background:color-mix(in srgb,var(--ev) 12%,transparent)}',
     '.ev-tag i{width:9px;height:9px;border-radius:50%;background:var(--ev);animation:evp 1.4s ease-in-out infinite}',
-    '#ev-full h1{margin:0;font:700 clamp(44px,10vw,112px)/.95 var(--font-display);letter-spacing:.01em;text-transform:uppercase;text-wrap:balance;text-shadow:0 0 40px color-mix(in srgb,var(--ev) 55%,transparent)}',
-    '#ev-full p.ev-msg{margin:0;font-size:clamp(17px,2.4vw,22px);line-height:1.5;color:#d6dfdb;white-space:pre-line;max-width:60ch}',
+    '.ev-fullc h1{margin:0;font:700 clamp(44px,10vw,112px)/.95 var(--font-display);letter-spacing:.01em;text-transform:uppercase;text-wrap:balance;text-shadow:0 0 40px color-mix(in srgb,var(--ev) 55%,transparent)}',
+    '.ev-fullc p.ev-msg{margin:0;font-size:clamp(17px,2.4vw,22px);line-height:1.5;color:#d6dfdb;white-space:pre-line;max-width:60ch}',
     '.ev-cd{font:600 clamp(22px,4vw,34px) var(--font-mono);font-variant-numeric:tabular-nums;color:var(--ev)}',
     '.ev-cd small{display:block;font:500 13px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:#9fb0aa;margin-bottom:4px}',
     '.ev-btn{padding:13px 24px;font:600 16px var(--font-body);border:0;border-radius:999px;background:var(--ev);color:#06100a;cursor:pointer}',
     '.ev-btn:hover{filter:brightness(1.1)}',
-    '#ev-full .ev-staff{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;z-index:2}',
-    '#ev-full .ev-staff button{padding:9px 14px;font:500 14px var(--font-body);color:#e9f0ed;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:999px;cursor:pointer;backdrop-filter:blur(10px)}',
-    '#ev-full .ev-staff button:hover{background:rgba(255,255,255,.2)}',
+    '.ev-fullc .ev-staff{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;z-index:2}',
+    '.ev-fullc .ev-staff button{padding:9px 14px;font:500 14px var(--font-body);color:#e9f0ed;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:999px;cursor:pointer;backdrop-filter:blur(10px)}',
+    '.ev-fullc .ev-staff button:hover{background:rgba(255,255,255,.2)}',
     'body.ev-lock{overflow:hidden}',
     '#ev-banner:empty{display:none}',
     '.ev-b{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;padding:10px 46px 10px 16px;position:relative;background:color-mix(in srgb,var(--ev) 20%,#070a0a);border-bottom:2px solid var(--ev);color:#f2f6f4;font:15px/1.4 var(--font-body);text-align:center}',
@@ -78,16 +78,19 @@
     '.ev-x:hover{background:rgba(255,255,255,.15)}',
     '.ev-b.editnote{--ev:#e0a526;animation:none}',
     '.ev-b.editnote button{font:600 14px var(--font-body);padding:5px 12px;border-radius:999px;border:1px solid var(--ev);background:transparent;color:inherit;cursor:pointer}',
-    '#ev-pop{position:fixed;inset:0;z-index:118;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.66);backdrop-filter:blur(3px)}',
-    '#ev-pop .ev-pc{position:relative;width:min(520px,100%);max-height:90vh;overflow:auto;border:1px solid color-mix(in srgb,var(--ev) 55%,#fff 0%);border-radius:16px;background:#0c1110;color:#f2f6f4;box-shadow:0 20px 70px rgba(0,0,0,.6)}',
-    '#ev-pop .ev-pi{height:170px;background-size:cover;background-position:center}',
-    '#ev-pop .ev-pb{padding:22px;display:grid;gap:12px;justify-items:start}',
-    '#ev-pop h2{margin:0;font:700 34px/1.05 var(--font-display);text-transform:uppercase}',
-    '#ev-pop p{margin:0;color:#d0dad6;white-space:pre-line}',
-    '#ev-pop .ev-x{top:18px;transform:none;background:rgba(0,0,0,.5);color:#fff}',
+    '.ev-pop{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.66);backdrop-filter:blur(3px)}',
+    '.ev-pop .ev-pc{position:relative;width:min(520px,100%);max-height:90vh;overflow:auto;border:1px solid color-mix(in srgb,var(--ev) 55%,#fff 0%);border-radius:16px;background:#0c1110;color:#f2f6f4;box-shadow:0 20px 70px rgba(0,0,0,.6)}',
+    '.ev-pop .ev-pi{height:170px;background-size:cover;background-position:center}',
+    '.ev-pop .ev-pb{padding:22px;display:grid;gap:12px;justify-items:start}',
+    '.ev-pop h2{margin:0;font:700 34px/1.05 var(--font-display);text-transform:uppercase}',
+    '.ev-pop p{margin:0;color:#d0dad6;white-space:pre-line}',
+    '.ev-pop .ev-x{top:18px;transform:none;background:rgba(0,0,0,.5);color:#fff}',
     '@keyframes evp{50%{opacity:.25}}@keyframes evb{50%{background:color-mix(in srgb,var(--ev) 34%,#070a0a)}}',
     '@media (prefers-reduced-motion:reduce){.ev-tag i,.ev-b.pulse{animation:none}}',
-    '#prevbar,#toast{z-index:140!important}'
+    '.ev-b.ev-fixed{position:fixed;top:0;left:0;right:0}',
+    '#ev-prevtog{position:fixed;z-index:150;left:50%;transform:translateX(-50%);bottom:74px;display:flex;gap:12px;align-items:center;padding:8px 8px 8px 16px;background:#0d1819;color:#e9f0ed;border:1px solid #2c4743;border-radius:999px;font:500 14px var(--font-body);box-shadow:0 8px 30px rgba(0,0,0,.5)}',
+    '#ev-prevtog button{font:600 14px var(--font-body);padding:7px 14px;border-radius:999px;border:1px solid #2c4743;background:#142021;color:#e9f0ed;cursor:pointer}',
+    '#prevbar,#toast{z-index:160!important}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -97,59 +100,71 @@
 
   var sig = '';
   function tick(force) {
+    if (!W.mode.preview && W.events && W.events.hide) W.events.hide = false;
+    if (!W.mode.preview && $('#ev-prevtog')) syncPrev();
     var now = Date.now(), editing = W.mode.edit && !W.mode.preview, list = evs(), live = list.filter(function (e) { return status(e, now) === 'live'; });
-    var key = JSON.stringify([live.map(function (e) { return [e.id, e.v]; }), editing, !!W.user, W.mode.preview, !!(W.isDiscordMod && W.isDiscordMod()), list.map(function (e) { return e.id + e.on + e.mode + e.title + e.text + e.tag + e.btn + e.go + e.url + e.accent + e.cd + e.cdLabel + e.img.length + e.pulse + e.staff + e.closable; }).join('|')]);
+    var key = JSON.stringify([!!(W.events && W.events.hide), live.map(function (e) { return [e.id, e.v]; }), editing, !!W.user, W.mode.preview, !!(W.isDiscordMod && W.isDiscordMod()), list.map(function (e) { return e.id + e.on + e.mode + e.title + e.text + e.tag + e.btn + e.go + e.url + e.accent + e.cd + e.cdLabel + e.img.length + e.pulse + e.staff + e.closable + e.layer; }).join('|')]);
     if (force || key !== sig) { sig = key; draw(live, editing, now); }
     document.querySelectorAll('.ev-cd[data-to]').forEach(function (el) { var t = $('span', el); if (t) t.textContent = fmtCd(el.getAttribute('data-to'), now); });
   }
+  function layerOf(e) { return e.layer != null && e.layer !== '' ? +e.layer : ({ full: 1, banner: 2, popup: 3 })[e.mode] || 1; }
+  function buildBanner(e) {
+    var d = document.createElement('div'); d.className = 'ev-b' + (e.pulse ? ' pulse' : ''); d.style.setProperty('--ev', e.accent || '#2ee06b');
+    d.innerHTML = (e.tag ? '<span class="ev-t">' + esc(e.tag) + '</span>' : '') + '<span><b>' + esc(e.title) + '</b>' + (e.text ? ' ' + esc(e.text) : '') + '</span>' + cdHtml(e) + (hasBtn(e) ? '<button type="button" class="ev-btn">' + esc(e.btn) + '</button>' : '') + (e.closable ? '<button type="button" class="ev-x" aria-label="Close">×</button>' : '');
+    var bb = $('.ev-btn', d); if (bb) bb.onclick = function () { go(e); }; var x = $('.ev-x', d); if (x) x.onclick = function () { ss('scp-ev-x-' + e.id + e.v, '1'); d.remove(); };
+    return d;
+  }
+  function buildFull(full) {
+    var o = document.createElement('div'); o.className = 'evl ev-fullc'; o.id = 'ev-full-' + full.id; o.style.setProperty('--ev', full.accent || '#e5372e'); o.setAttribute('role', 'alert');
+    o.innerHTML = '<div class="ev-bg"></div><div class="ev-shade"></div><div class="ev-card">' + (full.tag ? '<div class="ev-tag"><i></i>' + esc(full.tag) + '</div>' : '') + '<h1>' + esc(full.title) + '</h1>' + (full.text ? '<p class="ev-msg">' + esc(full.text) + '</p>' : '') + cdHtml(full) + (hasBtn(full) ? '<button type="button" class="ev-btn">' + esc(full.btn) + '</button>' : '') + '</div>' + (full.staff !== false ? '<div class="ev-staff"></div>' : '');
+    setImg($('.ev-bg', o), full.img); var fb = $('.ev-btn', o); if (fb) fb.onclick = function () { go(full); };
+    var st = $('.ev-staff', o);
+    if (st) {
+      var dc = W.doc.settings && W.doc.settings.discord || {};
+      if (W.isDiscordMod && W.isDiscordMod()) st.innerHTML = '<button type="button" data-s="edit">Edit site</button>'; else st.innerHTML = '<button type="button" data-s="login">Staff log in</button>' + (dc.clientId && dc.allowCode ? '<button type="button" data-s="code">Mod code</button>' : '');
+      st.onclick = function (ev) {
+        var t = ev.target.closest('[data-s]'); if (!t) return; var a = t.getAttribute('data-s');
+        if (a === 'edit' && W.enterEdit) W.enterEdit(); else if (a === 'login' && W.account) W.account.login(); else if (a === 'code') { var d2 = $('#mod-dlg'); if (d2) { $('#mod-err').hidden = true; $('#mod-input').value = ''; d2.showModal(); $('#mod-input').focus(); } }
+      };
+    }
+    return o;
+  }
+  function buildPop(pop) {
+    var p = document.createElement('div'); p.className = 'evl ev-pop'; p.id = 'ev-pop-' + pop.id; p.style.setProperty('--ev', pop.accent || '#2ee06b');
+    p.innerHTML = '<div class="ev-pc" role="dialog" aria-modal="true">' + (safeImg(pop.img) ? '<div class="ev-pi"></div>' : '') + '<div class="ev-pb">' + (pop.tag ? '<span class="ev-tag"><i></i>' + esc(pop.tag) + '</span>' : '') + '<h2>' + esc(pop.title) + '</h2>' + (pop.text ? '<p>' + esc(pop.text) + '</p>' : '') + cdHtml(pop) + (hasBtn(pop) ? '<button type="button" class="ev-btn">' + esc(pop.btn) + '</button>' : '') + '</div><button type="button" class="ev-x" aria-label="Close">×</button></div>';
+    var pi = $('.ev-pi', p); if (pi) setImg(pi, pop.img);
+    function closeP() { ls('scp-ev-seen-' + pop.id + pop.v, '1'); p.remove(); }
+    $('.ev-x', p).onclick = closeP; p.addEventListener('click', function (ev) { if (ev.target === p) closeP(); }); var pb = $('.ev-btn', p); if (pb) pb.onclick = function () { closeP(); go(pop); };
+    return p;
+  }
   function draw(live, editing, now) {
-    var old = $('#ev-full'); if (old) old.remove(); var op = $('#ev-pop'); if (op) op.remove(); document.body.classList.remove('ev-lock');
-    var b = banner(); b.innerHTML = '';
-    var all = evs();
+    document.querySelectorAll('.evl').forEach(function (n) { n.remove(); }); document.body.classList.remove('ev-lock');
+    var b = banner(); b.innerHTML = ''; var all = evs();
     if (editing) {
       var pend = all.filter(function (e) { return status(e, now) === 'live' && e.mode === 'full'; });
-      if (pend.length) { var n = document.createElement('div'); n.className = 'ev-b editnote'; n.innerHTML = '<span><b>' + esc(pend[0].name) + '</b> is ON. Visitors see the ' + esc((KINDS[pend[0].kind] || {}).label || 'lock') + ' screen, not the site. You can still edit.</span><button type="button">See what visitors see</button>'; $('button', n).onclick = function () { if (W.editor) W.editor.cmd('preview'); }; b.appendChild(n); }
+      if (pend.length) { var n = document.createElement('div'); n.className = 'ev-b editnote'; n.innerHTML = '<span><b>' + esc(pend[0].name) + '</b> is ON. Visitors see the ' + esc((KINDS[pend[0].kind] || {}).label || 'lock') + ' screen, not the site. You can still edit.</span><button type="button" data-v="live">See what visitors see</button><button type="button" data-v="mod">Mod preview</button>'; n.onclick = function (ev) { var t = ev.target.closest('[data-v]'); if (t) startPreview(t.getAttribute('data-v') === 'mod'); }; b.appendChild(n); }
     }
-    live.forEach(function (e) {
-      if (e.mode === 'banner') {
-        if (!editing && ss('scp-ev-x-' + e.id + e.v)) return;
-        var d = document.createElement('div'); d.className = 'ev-b' + (e.pulse ? ' pulse' : ''); d.style.setProperty('--ev', e.accent || '#2ee06b');
-        d.innerHTML = (e.tag ? '<span class="ev-t">' + esc(e.tag) + '</span>' : '') + '<span><b>' + esc(e.title) + '</b>' + (e.text ? ' ' + esc(e.text) : '') + '</span>' + cdHtml(e) + (hasBtn(e) ? '<button type="button" class="ev-btn">' + esc(e.btn) + '</button>' : '') + (e.closable ? '<button type="button" class="ev-x" aria-label="Close">×</button>' : '');
-        var bb = $('.ev-btn', d); if (bb) bb.onclick = function () { go(e); }; var x = $('.ev-x', d); if (x) x.onclick = function () { ss('scp-ev-x-' + e.id + e.v, '1'); d.remove(); };
-        b.appendChild(d);
-      }
+    if (!editing && W.events.hide) return;
+    var fulls = live.filter(function (e) { return e.mode === 'full'; }), topFull = fulls.reduce(function (m, e) { return Math.max(m, layerOf(e)); }, 0);
+    live.filter(function (e) { return e.mode === 'banner' && !(!editing && ss('scp-ev-x-' + e.id + e.v)); }).forEach(function (e) {
+      var d = buildBanner(e);
+      if (!editing && fulls.length && layerOf(e) > topFull) { d.classList.add('evl', 'ev-fixed'); d.style.zIndex = 110 + layerOf(e) * 2; document.body.appendChild(d); } else b.appendChild(d);
     });
     if (editing) return;
-    var full = live.filter(function (e) { return e.mode === 'full'; })[0];
-    if (full) {
-      var o = document.createElement('div'); o.id = 'ev-full'; o.style.setProperty('--ev', full.accent || '#e5372e'); o.setAttribute('role', 'alert');
-      o.innerHTML = '<div class="ev-bg"></div><div class="ev-shade"></div><div class="ev-card">' + (full.tag ? '<div class="ev-tag"><i></i>' + esc(full.tag) + '</div>' : '') + '<h1>' + esc(full.title) + '</h1>' + (full.text ? '<p class="ev-msg">' + esc(full.text) + '</p>' : '') + cdHtml(full) + (hasBtn(full) ? '<button type="button" class="ev-btn">' + esc(full.btn) + '</button>' : '') + '</div>' + (full.staff !== false ? '<div class="ev-staff"></div>' : '');
-      setImg($('.ev-bg', o), full.img); var fb = $('.ev-btn', o); if (fb) fb.onclick = function () { go(full); };
-      var st = $('.ev-staff', o);
-      if (st) {
-        var dc = W.doc.settings && W.doc.settings.discord || {};
-        if (W.isDiscordMod && W.isDiscordMod()) st.innerHTML = '<button type="button" data-s="edit">Edit site</button>'; else st.innerHTML = '<button type="button" data-s="login">Staff log in</button>' + (dc.clientId && dc.allowCode ? '<button type="button" data-s="code">Mod code</button>' : '');
-        st.onclick = function (ev) {
-          var t = ev.target.closest('[data-s]'); if (!t) return; var a = t.getAttribute('data-s');
-          if (a === 'edit' && W.enterEdit) W.enterEdit(); else if (a === 'login' && W.account) W.account.login(); else if (a === 'code') { var d2 = $('#mod-dlg'); if (d2) { $('#mod-err').hidden = true; $('#mod-input').value = ''; d2.showModal(); $('#mod-input').focus(); } }
-        };
-      }
-      document.body.appendChild(o); document.body.classList.add('ev-lock'); return;
-    }
-    var pop = live.filter(function (e) { return e.mode === 'popup' && !(ls('scp-ev-seen-' + e.id + e.v) && !W.mode.preview); })[0];
-    if (pop) {
-      var p = document.createElement('div'); p.id = 'ev-pop'; p.style.setProperty('--ev', pop.accent || '#2ee06b');
-      p.innerHTML = '<div class="ev-pc" role="dialog" aria-modal="true">' + (safeImg(pop.img) ? '<div class="ev-pi"></div>' : '') + '<div class="ev-pb">' + (pop.tag ? '<span class="ev-tag"><i></i>' + esc(pop.tag) + '</span>' : '') + '<h2>' + esc(pop.title) + '</h2>' + (pop.text ? '<p>' + esc(pop.text) + '</p>' : '') + cdHtml(pop) + (hasBtn(pop) ? '<button type="button" class="ev-btn">' + esc(pop.btn) + '</button>' : '') + '</div><button type="button" class="ev-x" aria-label="Close">×</button></div>';
-      var pi = $('.ev-pi', p); if (pi) setImg(pi, pop.img);
-      function closeP() { ls('scp-ev-seen-' + pop.id + pop.v, '1'); p.remove(); }
-      $('.ev-x', p).onclick = closeP; p.addEventListener('click', function (ev) { if (ev.target === p) closeP(); }); var pb = $('.ev-btn', p); if (pb) pb.onclick = function () { closeP(); go(pop); };
-      document.body.appendChild(p);
-    }
+    var ovs = live.filter(function (e) { return e.mode === 'full' || (e.mode === 'popup' && !(ls('scp-ev-seen-' + e.id + e.v) && !W.mode.preview)); }).sort(function (x, y) { return layerOf(x) - layerOf(y); });
+    ovs.forEach(function (e) { var el = e.mode === 'full' ? buildFull(e) : buildPop(e); el.style.zIndex = 110 + layerOf(e) * 2; document.body.appendChild(el); });
+    if (fulls.length) document.body.classList.add('ev-lock');
+  }
+  function startPreview(mod) { W.events.hide = !!mod; if (!W.mode.preview) { if (W.editor) W.editor.cmd('preview'); } else tick(true); syncPrev(); }
+  function syncPrev() {
+    var bar = $('#ev-prevtog'); if (!W.mode.preview) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'ev-prevtog'; document.body.appendChild(bar); bar.onclick = function (e) { var t = e.target.closest('button'); if (!t) return; W.events.hide = !W.events.hide; tick(true); syncPrev(); }; }
+    bar.innerHTML = '<span>' + (W.events.hide ? 'Mod preview: events are hidden' : 'Visitor preview: events are showing') + '</span><button type="button">' + (W.events.hide ? 'Show events' : 'Hide events') + '</button>';
   }
   W.on('rendered', function () { tick(true); });
   W.on('restore', function () { tick(true); if (dlg.open) view(); });
   setInterval(function () { tick(false); }, 1000);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var p = $('#ev-pop .ev-x'); if (p) p.click(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var p = $('.ev-pop .ev-x'); if (p) p.click(); } });
 
   /* ---------- the Events window (edit mode) ---------- */
   var dlg = document.createElement('dialog'); dlg.id = 'ev-dlg'; dlg.className = 'xdlg'; dlg.style.width = 'min(780px, calc(100vw - 24px))';
@@ -181,6 +196,7 @@
       lab('Small label above the title', '<input id="f-tag" style="' + FS + '" value="' + esc(e.tag) + '">') +
       lab('Title', '<input id="f-title" style="' + FS + '" value="' + esc(e.title) + '">') +
       lab('Message', '<textarea id="f-text" rows="3" style="' + FS + ';resize:vertical">' + esc(e.text) + '</textarea>') +
+      lab('Layer: which one sits on top', '<select id="f-layer" style="' + FS + '">' + [1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (n === layerOf(e) ? ' selected' : '') + '>' + n + (n === 1 ? ' (bottom)' : n === 5 ? ' (top)' : '') + '</option>'; }).join('') + '</select>', 'Higher numbers sit on top. Pop-ups start above full-screen events, so a pop-up can show over a lockdown. Give a banner 2 or more to show it over a lockdown too.') +
       lab('Colour', '<input id="f-accent" type="color" value="' + esc(e.accent) + '" style="width:64px;height:38px;padding:2px;background:#101c1c;border:1px solid #2c4743;border-radius:8px">') +
       (pops ? lab('Picture', '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + (safeImg(e.img) ? '<img src="' + esc(e.img) + '" alt="" style="width:96px;height:56px;object-fit:cover;border-radius:6px;border:1px solid #2c4743">' : '<span style="color:#8d9d99">None</span>') + '<button class="x-btn" id="f-pic">Choose a picture</button><button class="x-btn" id="f-nopic">Remove</button><button class="x-btn" id="f-defpic">Use the default</button></div>') + '<input type="file" id="f-file" accept="image/*" hidden>' : '') +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px">' +
@@ -212,7 +228,7 @@
   body.addEventListener('change', function (ev) {
     var t = ev.target; if (!cur) { if (t.getAttribute('data-on')) { var e0 = evs().filter(function (e) { return e.id === t.getAttribute('data-on'); })[0]; if (e0) { e0.on = t.checked; e0.v = Date.now(); W.commit(); tick(true); view(); } } return; }
     if (t.id === 'f-file' && t.files[0]) { readImg(t.files[0], function (u) { cur.img = u; cur.v = Date.now(); changed(); view(); }); t.value = ''; return; }
-    var map = { 'f-on': function () { cur.on = t.checked; }, 'f-mode': function () { cur.mode = t.value; }, 'f-go': function () { cur.go = t.value; }, 'f-auto': function () { cur.autoEnd = t.checked; }, 'f-close': function () { cur.closable = t.checked; }, 'f-staff': function () { cur.staff = t.checked; }, 'f-pulse': function () { cur.pulse = t.checked; } };
+    var map = { 'f-on': function () { cur.on = t.checked; }, 'f-mode': function () { cur.mode = t.value; }, 'f-go': function () { cur.go = t.value; }, 'f-auto': function () { cur.autoEnd = t.checked; }, 'f-close': function () { cur.closable = t.checked; }, 'f-staff': function () { cur.staff = t.checked; }, 'f-pulse': function () { cur.pulse = t.checked; }, 'f-layer': function () { cur.layer = +t.value; } };
     if (map[t.id]) { map[t.id](); cur.v = Date.now(); changed(); if (['f-on', 'f-mode', 'f-go'].indexOf(t.id) >= 0) view(); }
   });
   body.addEventListener('input', function (ev) {
@@ -224,6 +240,9 @@
   function open() { cur = null; view(); if (!dlg.open) dlg.showModal(); }
   var tabs = $('.tabs'), ab = $('#ai-btn'), btn = document.createElement('button'); btn.type = 'button'; btn.id = 'ev-btn'; btn.className = 'tbx'; btn.title = 'Lock the site, show an event banner, a breach alert or a pop-up'; btn.innerHTML = '<span>Events</span>';
   if (tabs) { tabs.insertBefore(btn, ab || null); btn.onclick = open; }
-  W.events = { open: open, tick: function () { tick(true); } };
+  var tbr = $('.tb-right'), pb0 = $('#preview-btn');
+  if (tbr && pb0) { var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'tb-btn'; mb.id = 'modprev-btn'; mb.textContent = 'Mod preview'; mb.title = 'See the site as normal, without any events covering it'; tbr.insertBefore(mb, pb0); mb.onclick = function () { startPreview(true); }; pb0.addEventListener('click', function () { if (!W.mode.preview) { W.events.hide = false; } setTimeout(syncPrev, 50); }); pb0.title = 'See what visitors see right now, events included'; }
+  var pm = W.extras && W.extras.more; if (W.extras) W.extras.more = function () { return (pm ? pm() : []).concat([{ t: 'Events: lock the site, banners, alerts, pop-ups', h: 'Tool', run: open }, { t: 'Mod preview (no events covering the site)', h: 'View', run: function () { startPreview(true); } }]); };
+  W.events = { open: open, hide: false, tick: function () { tick(true); } };
   tick(true);
 })();

@@ -49,7 +49,6 @@
   var tabs = $('.tabs');
   function tbx(id, label, title, first, kbd) { var x = document.createElement('button'); x.type = 'button'; x.id = id; x.className = 'tbx' + (first ? ' first' : ''); x.title = title; x.innerHTML = '<span>' + label + '</span>' + (kbd ? '<kbd>' + kbd + '</kbd>' : ''); tabs.appendChild(x); return x; }
   tbx('cmd-btn', 'Commands', 'Find any page, section or command', true, 'Ctrl K').onclick = function () { openCmd(); };
-  tbx('ai-btn', 'AI helper', 'Rewrite text or write a new section with AI').onclick = function () { toggleAi(); };
   tbx('chk-btn', 'Check site', 'Look for empty buttons, missing pictures and leftover placeholder text').onclick = function () { openCheck(); };
   tbx('pts-btn', 'Restore points', 'Save a copy of the site now, or go back to an earlier one').onclick = function () { openPoints(); };
   tbx('rib-tog', '<span>Hide ribbon</span>', 'Make the toolbar smaller so you see more of the wiki').onclick = function () { ui.ribMin = !ui.ribMin; applyUi(); saveUi(); };
@@ -58,8 +57,8 @@
   $('.tabs').addEventListener('dblclick', function (e) { if (e.target.closest('[data-tab]')) { ui.ribMin = !ui.ribMin; applyUi(); saveUi(); } });
   W.on('rendered', function () { if (!b.dataset.xi && W.mode.edit) { b.dataset.xi = 1; applyUi(); } });
   applyUi();
-  var BUILD = 'build d4: glass dock + exit fix'; document.documentElement.setAttribute('data-build', 'd4');
-  (function () { var t = $('.tb-title'); if (t) { var s = document.createElement('small'); s.style.cssText = 'font-weight:400;opacity:.55;margin-left:8px'; s.textContent = 'build d4'; t.appendChild(s); } })();
+  var BUILD = 'build d5'; document.documentElement.setAttribute('data-build', 'd5');
+  (function () { var t = $('.tb-title'); if (t) { var s = document.createElement('small'); s.style.cssText = 'font-weight:400;opacity:.55;margin-left:8px'; s.textContent = 'build d5'; t.appendChild(s); } })();
   var _mo = new MutationObserver(function () { if (!b.classList.contains('editing') && b.classList.contains('focus')) { b.classList.remove('focus'); } }); _mo.observe(b, { attributes: true, attributeFilter: ['class'] });
 
   /* ---------- dialogs ---------- */
@@ -91,11 +90,10 @@
     c.push({ t: 'Show or hide the Pages list', h: 'View', run: function () { tL.click(); } });
     c.push({ t: 'Show or hide the Properties panel', h: 'View', run: function () { tR.click(); } });
     c.push({ t: 'Show or hide the ribbon', h: 'View', run: function () { $('#rib-tog').click(); } });
-    c.push({ t: 'Events: lock the site, banners, alerts, pop-ups', h: 'Tool', run: function () { if (W.events) W.events.open(); } });
-    c.push({ t: 'AI helper', h: 'Tool', run: function () { toggleAi(true); } });
     c.push({ t: 'Check my site for problems', h: 'Tool', run: openCheck });
     c.push({ t: 'Restore points', h: 'Tool', run: openPoints });
     c.push({ t: 'Site settings (Discord login)', h: 'Tool', run: function () { W.openSettings(); } });
+    if (W.extras && W.extras.more) c = c.concat(W.extras.more());
     return c;
   }
   function drawCmd() {
@@ -153,7 +151,7 @@
   function savePts(a) { try { localStorage.setItem(PK, JSON.stringify(a)); return true; } catch (e) { return false; } }
   function drawPts() {
     var a = pts(), body = $('.x-b', pd);
-    body.innerHTML = '<p>A restore point is a saved copy of the whole site as it is right now. Going back to one can be undone with Undo.</p><div style="display:flex;gap:8px"><input type="text" id="pt-name" placeholder="Name it, e.g. “Before new theme”"><button class="x-btn" id="pt-save" style="white-space:nowrap">Save one now</button></div>' +
+    body.innerHTML = '<p>A restore point is a saved copy of the whole site as it is right now. Going back to one can be undone with Undo.</p><div style="display:flex;gap:8px"><input type="text" id="pt-name" placeholder="Name it, e.g. “Before new theme”"><button class="x-btn" id="pt-save" style="white-space:nowrap">Save one now</button></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="x-btn" id="pt-dl">Download a backup file</button><button class="x-btn" id="pt-up">Load a backup file…</button><input type="file" id="pt-file" accept=".json,application/json" hidden></div><p class="ai-note" style="color:#8d9d99;margin:6px 0 0;font-size:13px">A backup file is a copy of the whole site you keep on your computer. It survives clearing your browser.</p>' +
       (a.length ? a.slice().reverse().map(function (p) { return '<div class="xrow"><div><b>' + esc(p.name) + '</b><small>' + esc(new Date(p.t).toLocaleString('en-GB')) + ' · ' + Math.round(p.doc.length / 1024) + ' KB</small></div><button class="x-btn" data-r="' + p.id + '">Go back to this</button><button class="x-btn danger" data-d="' + p.id + '">Delete</button></div>'; }).join('') : '<p class="ai-note" style="color:#8d9d99">No restore points yet.</p>');
     $('#pt-save', body).onclick = function () {
       var n = $('#pt-name', body).value.trim() || ('Saved ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })), l = pts();
@@ -161,6 +159,9 @@
       if (!savePts(l)) { l.shift(); if (!savePts(l)) { toast('Not enough room in this browser for another restore point. Delete an old one.'); return; } }
       toast('Restore point saved.'); drawPts();
     };
+    $('#pt-dl', body).onclick = function () { try { var bl = new Blob([JSON.stringify(D())], { type: 'application/json' }), u = URL.createObjectURL(bl), a = document.createElement('a'); a.href = u; a.download = 'scp-wiki-backup-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 2000); } catch (e) { toast('Could not make the file here.'); } };
+    $('#pt-up', body).onclick = function () { $('#pt-file', body).click(); };
+    $('#pt-file', body).onchange = function (e) { var f = e.target.files[0]; if (!f) return; var fr = new FileReader(); fr.onload = function () { try { var d = W.fix(JSON.parse(fr.result)); if (!d || !d.pages) throw 1; W.doc = d; W.cleanLinks(); W.commit(); W.emit('restore'); pd.close(); toast('Backup loaded.', 'Undo', function () { W.undo(); }); } catch (x) { toast('That file is not a wiki backup.'); } }; fr.readAsText(f); };
     body.onclick = function (e) {
       var r = e.target.closest('[data-r]'), x = e.target.closest('[data-d]');
       if (r) { var p = pts().filter(function (q) { return q.id === r.getAttribute('data-r'); })[0]; if (p) { W.doc = JSON.parse(p.doc); W.cleanLinks(); W.commit(); W.emit('restore'); pd.close(); toast('Went back to “' + p.name + '”.', 'Undo', function () { W.undo(); }); } }
@@ -169,67 +170,5 @@
   }
   function openPoints() { drawPts(); show(pd); }
 
-  /* ---------- AI helper ---------- */
-  var ai = mk('div', 'aidock'); ai.hidden = true;
-  ai.innerHTML = '<div class="ai-h" id="ai-h"><b>AI helper</b><button id="ai-min" title="Shrink">–</button><button id="ai-x" title="Close">×</button></div><div class="ai-b">' +
-    '<div><h4>Selected text</h4><div class="ai-sel none" id="ai-sel">Click some text on the page first.</div><div class="ai-row">' +
-    ['Fix spelling|Fix spelling and grammar only.', 'Shorter|Make it shorter and punchier.', 'Longer|Expand it a little with more detail.', 'Dramatic|Make it more dramatic, like an SCP Foundation briefing.', 'Friendlier|Make it warmer and friendlier.'].map(function (x) { var p = x.split('|'); return '<button class="chip" data-rw="' + esc(p[1]) + '">' + p[0] + '</button>'; }).join('') +
-    '</div></div><div><h4>Write a new section</h4><select id="ai-type"><option value="auto">Pick the best kind</option><option value="text">Text</option><option value="faq">Questions</option><option value="news">News list</option><option value="cards">Cards</option><option value="title">Title</option></select>' +
-    '<textarea id="ai-brief" placeholder="Describe it, e.g. “how new players become a Class-D, as a question list”" style="margin-top:6px"></textarea><div class="ai-row"><button class="ai-go primary" id="ai-write">Write and add it</button><button class="ai-go" id="ai-ideas">Suggest what to add</button></div></div>' +
-    '<div id="ai-res" hidden></div><div class="ai-note" id="ai-note"></div></div>';
-  var aiSel = $('#ai-sel'), aiRes = $('#ai-res'), aiNote = $('#ai-note'), samp = null, sampTried = false;
-  function toggleAi(force) { var on = force != null ? force : ai.hidden; ai.hidden = !on; if (on) { ai.classList.remove('min'); updSel(); initAi(); } }
-  $('#ai-x').onclick = function () { ai.hidden = true; }; $('#ai-min').onclick = function () { ai.classList.toggle('min'); };
-  (function () { var h = $('#ai-h'), sx, sy, ox, oy, on = false;
-    h.addEventListener('pointerdown', function (e) { if (e.target.closest('button')) return; on = true; h.setPointerCapture(e.pointerId); var r = ai.getBoundingClientRect(); ox = r.left; oy = r.top; sx = e.clientX; sy = e.clientY; h.style.cursor = 'grabbing'; });
-    h.addEventListener('pointermove', function (e) { if (!on) return; ai.style.right = 'auto'; ai.style.bottom = 'auto'; ai.style.left = Math.max(0, Math.min(window.innerWidth - 120, ox + e.clientX - sx)) + 'px'; ai.style.top = Math.max(0, Math.min(window.innerHeight - 50, oy + e.clientY - sy)) + 'px'; });
-    h.addEventListener('pointerup', function () { on = false; h.style.cursor = ''; }); })();
-  function initAi() {
-    if (sampTried) return; sampTried = true;
-    try { if (window.claude && window.claude.use) window.claude.use('sample').then(function (s) { samp = s || null; note(); }, function () { note(); }); else note(); } catch (e) { note(); }
-  }
-  function note() { aiNote.textContent = samp ? 'Uses Claude through this page. The first time, you will be asked to allow it. You always see the result before it is used.' : 'AI is only built in when this site is open in its Claude preview. Here, the buttons copy a ready-made prompt that you can paste into Claude, then paste the answer back.'; }
-  function curKey() { return E.sel && E.sel.key; }
-  function selText() { var k = curKey(), r = k && W.resolve(k); return r ? r.get() : ''; }
-  function updSel() { var t = selText(); aiSel.textContent = t ? t : 'Click some text on the page first.'; aiSel.classList.toggle('none', !t); }
-  document.addEventListener('click', function () { if (!ai.hidden) setTimeout(updSel, 60); }, true);
-  W.on('rendered', function () { if (!ai.hidden) updSel(); });
-  function ctx() { var d = D(); return 'Site: ' + (d.g.brand || 'SCP wiki') + ' (a fan wiki for the Roblox game SCP: Site Management). Pages: ' + d.pages.map(function (p) { return p.title; }).join(', ') + '.'; }
-  function show2(html, onUse, label) {
-    aiRes.hidden = false; aiRes.innerHTML = '<h4>Result</h4><div class="ai-out"></div>' + (onUse ? '<div class="ai-row"><button class="ai-go primary" id="ai-use">' + (label || 'Use this') + '</button><button class="ai-go" id="ai-no">Discard</button></div>' : '<div class="ai-row"><button class="ai-go" id="ai-no">Close</button></div>');
-    $('.ai-out', aiRes).textContent = html; var u = $('#ai-use', aiRes); if (u) u.onclick = function () { onUse(); aiRes.hidden = true; }; $('#ai-no', aiRes).onclick = function () { aiRes.hidden = true; };
-  }
-  async function run(prompt) {
-    if (!samp) { try { await navigator.clipboard.writeText(prompt); toast('Prompt copied. Paste it into Claude.'); } catch (e) { show2(prompt); toast('Copy the prompt from the helper and paste it into Claude.'); } return null; }
-    aiRes.hidden = false; aiRes.innerHTML = '<div class="ai-busy">Thinking…</div>';
-    try { var r = await samp(prompt); return (r && r.text || '').trim(); } catch (e) { aiRes.innerHTML = ''; aiRes.hidden = true; toast(e && e.code === 'not_granted' ? 'AI was not allowed. You can allow it from the page permissions.' : 'The AI did not answer. Try again in a moment.'); return null; }
-  }
-  ai.addEventListener('click', async function (e) {
-    var rw = e.target.closest('[data-rw]'); if (rw) {
-      var k = curKey(), t = selText(); if (!k || !t) { toast('Click some text on the page first.'); return; }
-      var out = await run(ctx() + '\nRewrite the text below for this website. Instruction: ' + rw.getAttribute('data-rw') + '\nKeep the same language. Do not add quotes or commentary. Reply with only the new text.\n\nTEXT:\n' + t);
-      if (out) { out = out.replace(/^["“]|["”]$/g, ''); show2(out, function () { var r = W.resolve(k); if (r) { r.set(out); W.editor.changed({ canvas: 1 }); toast('Text replaced.', 'Undo', function () { W.undo(); }); } }); }
-    }
-    if (e.target.id === 'ai-ideas') {
-      var o = await run(ctx() + '\nSuggest 5 specific pages or sections this wiki should add next, one line each with a short reason. Plain text, no markdown.'); if (o) show2(o);
-    }
-    if (e.target.id === 'ai-write') {
-      var br = $('#ai-brief').value.trim(); if (!br) { toast('Describe what to write first.'); return; } var ty = $('#ai-type').value;
-      var shape = '{"type":"text|faq|news|cards|title","name":"short section name","h":"heading","body":"paragraph (text type)","p":"one line (title type)","items":[{"title":"","body":"","text":"","sub":""}]}';
-      var o2 = await run(ctx() + '\nWrite a new section for this wiki. Request: ' + br + '\nKind: ' + (ty === 'auto' ? 'choose the best of text, faq, news, cards, title' : ty) + '.\nReply with ONLY JSON in this shape (use only the fields that fit the kind; faq items use title and body; news items use title and body; cards items use title, sub and text; 3 to 6 items): ' + shape);
-      if (!o2) return;
-      var j; try { j = JSON.parse(o2.replace(/^```(?:json)?|```$/g, '').trim()); } catch (er) { var m = o2.match(/\{[\s\S]*\}/); try { j = JSON.parse(m && m[0]); } catch (e3) { j = null; } }
-      if (!j || ['text', 'faq', 'news', 'cards', 'title'].indexOf(j.type) < 0) { aiRes.hidden = true; toast('The AI answer was not in a shape I can use. Try again.'); return; }
-      show2((j.name || j.h || j.type) + '\n\n' + (j.body || j.p || '') + (j.items || []).map(function (i) { return '\n• ' + (i.title || '') + (i.body || i.text ? ': ' + (i.body || i.text) : ''); }).join(''), function () { addAiSection(j); }, 'Add to the page');
-    }
-  });
-  function addAiSection(j) {
-    var pid = W.curPageId(), p = W.page(pid), cur = E.sel.sid ? p.sections.indexOf(E.sel.sid) : -1, idx = cur >= 0 ? cur + 1 : p.sections.length;
-    var s = W.ops.addSection(j.type, pid, idx); s.name = j.name || s.name;
-    if (j.type === 'text') { s.h = j.h || s.h; s.body = j.body || s.body; } else if (j.type === 'title') { s.h = j.h || s.h; s.p = j.p || j.body || ''; }
-    else { s.items = (j.items || []).slice(0, 8).map(function (x) { var it = W.makeItem(s); it.title = x.title || it.title; if ('body' in it) it.body = x.body || x.text || ''; if ('text' in it) it.text = x.text || x.body || ''; if ('sub' in it) it.sub = x.sub || ''; return it; }); }
-    W.editor.changed({ canvas: 1, left: 1 }); W.editor.select(s.id); setTimeout(function () { var el = $('#page [data-sid="' + s.id + '"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 40);
-    toast('Section added.', 'Undo', function () { W.undo(); });
-  }
-  W.extras = { setFocus: setFocus, check: check, openCmd: openCmd, toggleAi: toggleAi, ui: ui };
+  W.extras = { setFocus: setFocus, check: check, openCmd: openCmd, ui: ui };
 })();
