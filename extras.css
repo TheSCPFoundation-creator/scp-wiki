@@ -16,7 +16,9 @@ body:not(.editing) #rs-l, body:not(.editing) #rs-r, body:not(.editing) #lp-tog, 
 body.previewing #rs-l, body.previewing #rs-r, body.previewing #lp-tog, body.previewing #rp-tog, body.previewing #aidock,
 body.view-wires #rs-l, body.view-wires #lp-tog { display: none !important; }
 body.view-wires #aidock { display: none !important; }
-@media (max-width: 1199px) { #rs-l, #rs-r, #lp-tog, #rp-tog { display: none !important; } .tabs .tbx span { display: none; } .tabs .tbx kbd { display: none; } }
+@media (max-width: 1199px) { #rs-l, #rs-r, #lp-tog, #rp-tog { display: none !important; } .tabs .tbx kbd { display: none; } }
+.tabs { flex-wrap: wrap; overflow-x: visible; }
+@media (max-width: 900px) { .tabs button[data-tab] { padding: 9px 14px; } .tabs .tbx.first { margin-left: 0; } }
 /* focus mode: only the wiki */
 body.focus #editui, body.focus #leftp, body.focus #rightp, body.focus #rs-l, body.focus #rs-r, body.focus #lp-tog, body.focus #rp-tog { display: none !important; }
 body.editing.focus { padding: 0 !important; }

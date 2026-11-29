@@ -117,7 +117,8 @@
     } else if (E.tab === 'insert') {
       h = grp('Pages', rb('addpage', 'page', 'New page')) +
         grp('Add a section to this page', W.TYPE_ORDER.map(function (t) { return rb('addsec:' + t, W.TYPES[t].icon, W.TYPES[t].label, 'title="' + esc(W.TYPES[t].desc) + '"'); }).join('')) +
-        grp('Inside the selected section', rb('addInside', 'plus', '<i id="lb-inside">Add item</i>'));
+        grp('Inside the selected section', rb('addInside', 'plus', '<i id="lb-inside">Add item</i>')) +
+        grp('Site events', rb('events', 'banner', 'Events', 'title="Lock the site, event banners, breach alerts and pop-ups"'));
     } else if (E.tab === 'design') {
       var t = D().theme, fo = W.FONTS.map(function (f) { return '<option value="' + f[0] + '">' + f[0] + '</option>'; }).join('');
       h = grp('Ready-made themes', '<div class="presets in-rib">' + W.THEMES.map(function (p, i) { return '<button class="preset" data-cmd="theme:' + i + '" title="' + esc(p.name) + '"><i style="background:' + p.bg + '"><b style="background:' + p.accent + '"></b></i><span>' + esc(p.name) + '</span></button>'; }).join('') + '</div>') +
@@ -383,6 +384,7 @@
       case 'addMenuEnd': return openAddMenu(W.page(pageId()).sections.length, $('.lp-add'));
       case 'addInside': if (s && W.ITEM_NAME[s.type]) { var ni = W.ops.addItem(s.id); changed(CV); select(s.id, ni.id); if (s.type === 'gallery') pick('item'); } return;
       case 'selSec': return select(E.sel.sid);
+      case 'events': if (W.events) W.events.open(); return;
       case 'openWires': return goWires(s ? 's:' + s.id : null);
       case 'arrUp': return cmd(tgt() === 'item' ? 'itemUp' : 'secUp'); case 'arrDown': return cmd(tgt() === 'item' ? 'itemDown' : 'secDown');
       case 'arrDup': return cmd(tgt() === 'item' ? 'itemDup' : 'secDup'); case 'arrDel': return cmd(tgt() === 'item' ? 'itemDel' : 'secDel');

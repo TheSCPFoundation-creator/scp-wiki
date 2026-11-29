@@ -58,8 +58,8 @@
   $('.tabs').addEventListener('dblclick', function (e) { if (e.target.closest('[data-tab]')) { ui.ribMin = !ui.ribMin; applyUi(); saveUi(); } });
   W.on('rendered', function () { if (!b.dataset.xi && W.mode.edit) { b.dataset.xi = 1; applyUi(); } });
   applyUi();
-  var BUILD = 'build d3: glass dock + exit fix'; document.documentElement.setAttribute('data-build', 'd3');
-  (function () { var t = $('.tb-title'); if (t) { var s = document.createElement('small'); s.style.cssText = 'font-weight:400;opacity:.55;margin-left:8px'; s.textContent = 'build d3'; t.appendChild(s); } })();
+  var BUILD = 'build d4: glass dock + exit fix'; document.documentElement.setAttribute('data-build', 'd4');
+  (function () { var t = $('.tb-title'); if (t) { var s = document.createElement('small'); s.style.cssText = 'font-weight:400;opacity:.55;margin-left:8px'; s.textContent = 'build d4'; t.appendChild(s); } })();
   var _mo = new MutationObserver(function () { if (!b.classList.contains('editing') && b.classList.contains('focus')) { b.classList.remove('focus'); } }); _mo.observe(b, { attributes: true, attributeFilter: ['class'] });
 
   /* ---------- dialogs ---------- */
@@ -91,6 +91,7 @@
     c.push({ t: 'Show or hide the Pages list', h: 'View', run: function () { tL.click(); } });
     c.push({ t: 'Show or hide the Properties panel', h: 'View', run: function () { tR.click(); } });
     c.push({ t: 'Show or hide the ribbon', h: 'View', run: function () { $('#rib-tog').click(); } });
+    c.push({ t: 'Events: lock the site, banners, alerts, pop-ups', h: 'Tool', run: function () { if (W.events) W.events.open(); } });
     c.push({ t: 'AI helper', h: 'Tool', run: function () { toggleAi(true); } });
     c.push({ t: 'Check my site for problems', h: 'Tool', run: openCheck });
     c.push({ t: 'Restore points', h: 'Tool', run: openPoints });
