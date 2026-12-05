@@ -47,21 +47,22 @@
     picture: { label: 'Picture', desc: 'A single image with a caption', icon: 'image' },
     button: { label: 'Button', desc: 'A button you can wire anywhere', icon: 'button' },
     gallery: { label: 'Gallery', desc: 'A grid of pictures', icon: 'image' },
+    slides: { label: 'Rotating pictures', desc: 'Pictures that fade in and out on their own', icon: 'image' },
     embed: { label: 'Video / embed', desc: 'YouTube or any web page', icon: 'play' },
     links: { label: 'Link buttons', desc: 'A row of buttons, e.g. Discord and Roblox', icon: 'link' },
     divider: { label: 'Divider', desc: 'A thin line', icon: 'divider' },
     spacer: { label: 'Space', desc: 'Empty space', icon: 'spacer' }
   };
-  W.TYPE_ORDER = ['title', 'text', 'cards', 'table', 'faq', 'news', 'banner', 'hero', 'picture', 'gallery', 'embed', 'links', 'button', 'divider', 'spacer'];
-  W.ITEM_NAME = { cards: 'card', table: 'row', faq: 'question', news: 'post', hero: 'stat', gallery: 'picture', links: 'link' };
+  W.TYPE_ORDER = ['title', 'text', 'cards', 'table', 'faq', 'news', 'banner', 'hero', 'picture', 'gallery', 'slides', 'embed', 'links', 'button', 'divider', 'spacer'];
+  W.ITEM_NAME = { cards: 'card', table: 'row', faq: 'question', news: 'post', hero: 'stat', gallery: 'picture', slides: 'picture', links: 'link' };
 
   W.makeItem = function (s) {
     var id = W.uid('i'), t = s.type;
-    if (t === 'cards') return { id: id, tag: '', tagColor: '#2ee06b', swatch: '', img: '', title: 'New card', sub: '', text: 'Describe it here.', meta: '', bg: '', details: '', tips: [] };
+    if (t === 'cards') return { id: id, tag: '', tagColor: '#2ee06b', swatch: '', img: '', title: 'New card', sub: '', text: 'Describe it here.', meta: '', bg: '', details: '', tips: [], banner: '', base: '', slots: '', cost: '', access: '', ranks: '', gear: '' };
     if (t === 'faq') return { id: id, title: 'New question', body: 'Write the answer here.' };
     if (t === 'news') return { id: id, date: W.today(), title: 'New post', body: 'Write your update here.' };
     if (t === 'hero') return { id: id, num: '0', label: 'Label' };
-    if (t === 'gallery') return { id: id, img: '', alt: '', caption: '' };
+    if (t === 'gallery' || t === 'slides') return { id: id, img: '', alt: '', caption: '' };
     if (t === 'links') return { id: id, label: 'New link', url: '' };
     if (t === 'table') { var r = { id: id }; s.cols.forEach(function (c, i) { r[c.id] = i === 0 ? 'New row' : ''; }); return r; }
     return null;
@@ -81,6 +82,7 @@
     else if (type === 'button') Object.assign(s, { label: 'Click here', align: 'left', look: 'filled' });
     else if (type === 'spacer') s.h = 48;
     else if (type === 'gallery') { Object.assign(s, { minw: 280, items: [] }); add(3); }
+    else if (type === 'slides') { Object.assign(s, { w: 'wide', ratio: '16:9', fit: 'cover', fx: 'fade', inMs: 1200, outMs: 1200, holdMs: 4000, gapMs: 0, startMs: 0, shuf: false, kb: false, arrows: true, dots: true, hov: true, auto: true, items: [] }); add(3); }
     else if (type === 'embed') Object.assign(s, { url: '', ratio: '16:9', title: '' });
     else if (type === 'links') { Object.assign(s, { align: 'left', look: 'filled', items: [] }); add(2); s.items[0].label = 'Discord'; s.items[1].label = 'Play on Roblox'; }
     return s;
@@ -108,8 +110,8 @@
       var s = W.makeSection('cards'); s.name = name; s.items = list.map(function (x) {
         var it = W.makeItem(s); Object.assign(it, { tag: x.cls, tagColor: clsCol[x.cls.toLowerCase()] || '#2ee06b', title: x.id + ' · ' + x.name, text: x.summary, meta: x.zone, details: x.details, tips: x.tips || [] }); return it; }); return s; }
     function teamCards(list, name) {
-      var s = W.makeSection('cards'); s.name = name; s.items = list.map(function (t) {
-        var it = W.makeItem(s); Object.assign(it, { swatch: t.color, title: t.name, sub: t.role, text: t.blurb }); return it; }); return s; }
+      var s = W.makeSection('cards'); s.name = name; s.look = 'file'; s.minw = 340; s.items = list.map(function (t) {
+        var it = W.makeItem(s); Object.assign(it, { swatch: t.color, title: t.name, sub: t.role, text: t.blurb, details: t.blurb }); return it; }); return s; }
     var home = pg('home', 'Home'), scps = pg('scps', 'SCPs'), teams = pg('teams', 'Teams'), arm = pg('armory', 'Armory'), gd = pg('guides', 'Guides'), nw = pg('news', 'News');
     var hero = W.makeSection('hero'); Object.assign(hero, { name: 'Hero', h1a: 'SCP: Site', h1b: 'Management', alt: 'A masked agent in a hat aims a pistol in a dark corridor, with the foundation emblem glowing green and red behind them.',
       lede: 'The fan reference for SCP: Site Management on Roblox. SCPs, teams, the armory, guides and news in one place.', upd: 'Last updated: ' + S.updated });

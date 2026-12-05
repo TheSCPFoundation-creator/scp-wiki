@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SCP: Site Management Wiki</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://api.github.com https://discord.com https://*.firebaseio.com https://*.firebasedatabase.app; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Fan wiki for SCP: Site Management: SCPs, teams, armory, guides and news.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Inter:wght@400;600&family=Orbitron:wght@500;700&family=Oswald:wght@400;600&family=Playfair+Display:wght@500;700&family=Rajdhani:wght@500;600&family=Roboto+Slab:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=d5">
-<link rel="stylesheet" href="editor.css?v=d5">
-<link rel="stylesheet" href="extras.css?v=d5">
+<link rel="stylesheet" href="style.css?v=d9">
 
 </head>
 <body>
@@ -67,11 +67,11 @@
 </dialog>
 <dialog id="mod-dlg" aria-label="Mod login">
   <form class="dlg-body" id="mod-form" method="dialog">
-    <h3>Mod login</h3>
-    <p class="meta">Enter the mod code to edit this site.</p>
+    <h3>Staff login</h3>
+    <p class="meta">Enter the staff key to edit this site.</p>
     <p class="meta" id="mod-hint" hidden></p>
-    <input id="mod-input" type="password" placeholder="Mod code" autocomplete="off">
-    <p class="err" id="mod-err" hidden>That code is not right. Try again.</p>
+    <input id="mod-input" type="password" placeholder="Staff key" autocomplete="off">
+    <p class="err" id="mod-err" hidden>That key is not right. Try again.</p>
     <div class="dlg-actions"><button type="button" id="mod-cancel">Cancel</button><button type="submit" class="primary">Unlock</button></div>
   </form>
 </dialog>
@@ -82,14 +82,13 @@
 
 <script src="data.js"></script>
 <script src="edits.js"></script>
-<script src="model.js?v=d5"></script>
-<script src="account.js?v=d5"></script>
-<script src="site.js?v=d5"></script>
-<script src="editor.js?v=d5"></script>
-<script src="wires.js?v=d5"></script>
-<script src="publish.js?v=d5"></script>
-<script src="extras.js?v=d5"></script>
-<script src="events.js?v=d5"></script>
-<script src="community.js?v=d5"></script>
+<script src="model.js?v=d9"></script>
+<script src="account.js?v=d9"></script>
+<script src="site.js?v=d9"></script>
+<script src="gate.js?v=d9"></script>
+<script src="events.js?v=d9"></script>
+<script src="community.js?v=d9"></script>
+<script src="fx.js?v=d9"></script>
+<script src="site-extras.js?v=d9"></script>
 </body>
 </html>

@@ -123,7 +123,6 @@
   });
   pane.addEventListener('change', function (e) { if (e.target.id === 'cm-on') { CFG().on = e.target.checked; W.commit(); } });
 
-  var prev = W.extras && W.extras.more;
-  if (W.extras) W.extras.more = function () { return (prev ? prev() : []).concat([{ t: 'Community: visits and who is online', h: 'Tab', run: function () { open(true); } }]); };
+  (W.cmdHooks = W.cmdHooks || []).push(function () { return [{ t: 'Community: visits and who is online', h: 'Tab', run: function () { open(true); } }]; });
   W.community = { open: open };
 })();

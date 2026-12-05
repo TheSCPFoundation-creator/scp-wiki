@@ -21,10 +21,11 @@
   })();
 
   function cfg() { return (W.doc && W.doc.settings && W.doc.settings.discord) || { clientId: '', modIds: [], allowCode: true }; }
-  function norm(x) { return String(x).trim().replace(/^@/, '').replace(/#0$/, '').toLowerCase(); }
+  /* Only the numeric Discord ID counts. Usernames can be taken over by someone else, so they are ignored. */
+  function norm(x) { return String(x).trim(); }
   W.isDiscordMod = function () {
-    if (!W.user) return false; var list = (cfg().modIds || []).map(norm);
-    return list.indexOf(norm(W.user.id)) >= 0 || (!!W.user.username && list.indexOf(norm(W.user.username)) >= 0);
+    if (!W.user || !/^\d{15,22}$/.test(String(W.user.id))) return false;
+    return (cfg().modIds || []).map(norm).indexOf(norm(W.user.id)) >= 0;
   };
   function avatar(u) { return u.avatar ? 'https://cdn.discordapp.com/avatars/' + encodeURIComponent(u.id) + '/' + encodeURIComponent(u.avatar) + '.png?size=64' : 'https://cdn.discordapp.com/embed/avatars/0.png'; }
 
