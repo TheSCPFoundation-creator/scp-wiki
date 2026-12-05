@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SCP: Site Management Wiki</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://api.github.com https://discord.com https://*.firebaseio.com https://*.firebasedatabase.app; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="Fan wiki for SCP: Site Management: SCPs, teams, armory, guides and news.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Inter:wght@400;600&family=Orbitron:wght@500;700&family=Oswald:wght@400;600&family=Playfair+Display:wght@500;700&family=Rajdhani:wght@500;600&family=Roboto+Slab:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css?v=d10">
+
+</head>
+<body>
+<div id="editui" hidden>
+  <div class="tb">
+    <div class="tb-left">
+      <button class="tb-btn" id="file-btn" aria-haspopup="true">File</button>
+      <b class="tb-title">Editing your wiki</b>
+      <span class="save-state" id="save-state" role="status">All changes saved</span>
+    </div>
+    <div class="tb-right">
+      <button class="tb-btn" data-cmd="undo" id="undo-btn" title="Undo (Ctrl+Z)"></button>
+      <button class="tb-btn" data-cmd="redo" id="redo-btn" title="Redo (Ctrl+Y)"></button>
+      <button class="tb-btn narrow-only" data-cmd="drawer-left">Pages</button>
+      <button class="tb-btn narrow-only" data-cmd="drawer-right">Properties</button>
+      <button class="tb-btn" data-cmd="preview" id="preview-btn"></button>
+      <button class="tb-btn primary" data-cmd="publish" id="publish-btn"></button>
+      <button class="tb-btn" data-cmd="exit">Exit</button>
+    </div>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Editor tabs">
+    <button role="tab" data-tab="home">Home</button>
+    <button role="tab" data-tab="insert">Insert</button>
+    <button role="tab" data-tab="design">Design</button>
+    <button role="tab" data-tab="wires">Wires</button>
+  </div>
+  <div class="ribbon" id="ribbon"></div>
+</div>
+<aside id="leftp" class="panel" hidden aria-label="Pages and sections"></aside>
+<aside id="rightp" class="panel" hidden aria-label="Properties"></aside>
+
+<div id="site">
+  <div id="site-announce" hidden></div>
+  <header class="top" id="site-header"></header>
+  <main id="page"></main>
+  <footer id="site-footer"></footer>
+</div>
+
+<div id="wires" hidden>
+  <div class="wv-help" id="wv-help"><b>How Wires work.</b> Each box is a page or section. Drag from the dot on the right of a card or button to another box to connect them. On your site, clicking that card or button will go to that box. <button id="wv-help-x">Got it</button></div>
+  <div id="wv-canvas"><div id="wv-world"><svg id="wv-svg"></svg></div></div>
+</div>
+
+<div id="seltools" hidden></div>
+<div id="addmenu" hidden></div>
+<div id="toast" hidden role="status"></div>
+<input type="file" id="img-file" accept="image/*" hidden>
+
+<dialog id="popup-dlg"><div class="dlg-body" id="popup-body"></div></dialog>
+<dialog id="search-dlg" aria-label="Search">
+  <input id="search-input" type="search" placeholder="Search SCPs, teams, items, guides" autocomplete="off">
+  <ul id="search-results"></ul>
+</dialog>
+<dialog id="mod-dlg" aria-label="Mod login">
+  <form class="dlg-body" id="mod-form" method="dialog">
+    <h3>Staff login</h3>
+    <p class="meta">Enter the staff key to edit this site.</p>
+    <p class="meta" id="mod-hint" hidden></p>
+    <input id="mod-input" type="password" placeholder="Staff key" autocomplete="off">
+    <p class="err" id="mod-err" hidden>That key is not right. Try again.</p>
+    <div class="dlg-actions"><button type="button" id="mod-cancel">Cancel</button><button type="submit" class="primary">Unlock</button></div>
+  </form>
+</dialog>
+<dialog id="set-dlg" aria-label="Site settings"><div class="dlg-body" id="set-body"></div></dialog>
+<dialog id="pub-dlg" aria-label="Save and publish">
+  <div class="dlg-body" id="pub-body"></div>
+</dialog>
+
+<script src="data.js"></script>
+<script src="edits.js"></script>
+<script src="model.js?v=d10"></script>
+<script src="account.js?v=d10"></script>
+<script src="site.js?v=d10"></script>
+<script src="gate.js?v=d10"></script>
+<script src="events.js?v=d10"></script>
+<script src="community.js?v=d10"></script>
+<script src="fx.js?v=d10"></script>
+<script src="site-extras.js?v=d10"></script>
+</body>
+</html>
