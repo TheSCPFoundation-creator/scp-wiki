@@ -21,6 +21,10 @@ FILES
 - gate.js                        the staff login
 - events.js, community.js        lock screens / banners, visitor counter
 - fx.js, site-extras.js          animations, back-to-top, picture zoom
+- notify.js                       the bell and red dot (live events plus your own messages)
+- lang.js                         the language button for visitors
+- social.js                       polls, reactions and comments (use your Community database)
 - data.js                        empty starter content (nothing private)
 - staff.dat                      scrambled editing tools
 - edits.js                       made by "Update site". Do not upload your own.
+badges.js    role labels (icon and gradient names) and VIP-only sections for visitors

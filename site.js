@@ -89,6 +89,15 @@
     else if (!cards) cards = '<div class="empty">No teams here yet.</div>';
     return '<div class="wrap">' + chips + '<div class="grid tfgrid" style="--minw:' + (s.minw || 340) + 'px">' + cards + '</div></div>';
   };
+  R.poll = function (s) {
+    var edit = E(), opts = s.items.map(function (it) { return '<div class="gwrap" data-iid="' + it.id + '"><div class="po" data-opt="' + it.id + '"><span class="po-top">' + TI(s, it, 'label', 'span', 'po-l', 'Option') + '<b class="po-n"></b></span><div class="po-bar"><i></i></div></div></div>'; }).join('');
+    if (edit) opts += '<button class="addtile" data-additem="' + s.id + '">＋ Add option</button>';
+    return '<div class="wrap"><div class="poll" data-soc="poll" data-sid="' + s.id + '">' + T(s, 'h', 'h3', 'tx-h', 'Poll title', { opt: 1 }) + T(s, 'q', 'p', 'poll-q', 'Your question', { ml: 1 }) + '<div class="po-list">' + opts + '</div><p class="po-msg" data-msg></p></div></div>';
+  };
+  R.comments = function (s) {
+    return '<div class="wrap"><div class="socc" data-soc="comments" data-sid="' + s.id + '">' + T(s, 'h', 'h3', 'tx-h', 'Heading', { opt: 1 }) + (s.reacts !== false ? '<div class="rx" data-rx></div>' : '') + (s.comments !== false ? '<div class="cmt-form" data-form></div><div class="cmt-list" data-list></div>' : '') + '</div></div>';
+  };
+  W.R = R;
   R.table = function (s) {
     var edit = E();
     var th = s.cols.map(function (c) { return '<th data-k="' + s.id + '|_c|' + c.id + '" data-ph="Heading" style="' + esc(stCss(s.st['_c.' + c.id])) + '">' + esc(c.label) + '</th>'; }).join('') + (edit ? '<th class="addcol"><button data-addcol="' + s.id + '">＋ Column</button></th>' : '');
@@ -109,7 +118,7 @@
   };
   R.news = function (s) {
     var h = s.items.map(function (it) {
-      return '<div class="news-item" data-iid="' + it.id + '">' + TI(s, it, 'date', 'time', '', 'Date') + '<div>' + TI(s, it, 'title', 'h4', '', 'Headline') + TI(s, it, 'body', 'p', '', 'Details', { ml: 1 }) + '</div></div>';
+      return '<div class="news-item" data-iid="' + it.id + '">' + TI(s, it, 'date', 'time', '', 'Date') + '<div>' + (it.by && W.badge ? '<span class="by">' + W.badge(it.by) + '</span>' : '') + TI(s, it, 'title', 'h4', '', 'Headline') + TI(s, it, 'body', 'p', '', 'Details', { ml: 1 }) + '</div></div>';
     }).join('');
     if (E()) h += '<button class="addtile" data-additem="' + s.id + '">＋ Add post</button>';
     return '<div class="wrap">' + h + '</div>';
@@ -209,7 +218,7 @@
   function renderAnnounce() {
     var d = D(), g = d.g, el = $('#site-announce'), ed = E(), has = !!d.links['g|announce'];
     el.style.background = g.announceBg || ''; el.style.color = g.announceFg || '';
-    if (g.announceOn) { el.className = ''; el.hidden = !(ed || g.announce); el.innerHTML = '<span data-k="g:announce" data-ph="Announcement" style="' + esc(stCss(d.st['g:announce'])) + '"' + (has && !ed ? ' data-link="g|announce"' : '') + '>' + esc(g.announce) + '</span>'; }
+    if (g.announceOn) { el.className = ''; el.hidden = !(ed || g.announce); el.innerHTML = (g.announceBy && W.badge ? W.badge(g.announceBy) : '') + '<span data-k="g:announce" data-ph="Announcement" style="' + esc(stCss(d.st['g:announce'])) + '"' + (has && !ed ? ' data-link="g|announce"' : '') + '>' + esc(g.announce) + '</span>'; }
     else if (ed) { el.className = 'ghost'; el.hidden = false; el.innerHTML = '<span data-obj="announce">＋ Add an announcement bar</span>'; }
     else el.hidden = true;
   }
@@ -278,23 +287,30 @@
   function popup(html, wide) { $('#popup-body').innerHTML = html; var d = $('#popup-dlg'); d.classList.toggle('wide', !!wide); if (!d.open) d.showModal(); }
   function openTeam(s, it) {
     var idx = s.items.indexOf(it) + 1, ranks = lines(it.ranks).map(function (l) { var p = l.split('|'); return [p[0].trim(), (p[1] || '').trim()]; }), gear = lines(it.gear),
-      facts = [['Base', it.base], ['Slots', it.slots], ['Cost', it.cost], ['Access', it.access]].filter(function (x) { return x[1]; }), about = it.details || it.text, tips = it.tips || [];
+      facts = [['Base', it.base], ['Slots', it.slots], ['Cost', it.cost], ['Access', it.access]].filter(function (x) { return x[1]; }), about = txf(s, it, it.details ? 'details' : 'text'), tips = it.tips || [];
     var h = '<div class="tf" style="--tc:' + esc(it.swatch || '#2ee06b') + '"><button class="close tf-x" id="popup-close">Close</button>' +
-      '<div class="tf-ban"' + (it.banner ? ' style="background-image:url(\'' + esc(it.banner).replace(/'/g, '%27') + '\')"' : '') + '><div class="tf-ban-in"><span class="tf-no">TEAM FILE ' + pad2(idx) + (it.tag ? ' · ' + esc(it.tag) : '') + '</span><h3>' + esc(it.title) + '</h3>' + (it.sub ? '<p class="tf-role">' + esc(it.sub) + '</p>' : '') + '</div></div>' +
+      '<div class="tf-ban"' + (it.banner ? ' style="background-image:url(\'' + esc(it.banner).replace(/'/g, '%27') + '\')"' : '') + '><div class="tf-ban-in"><span class="tf-no">TEAM FILE ' + pad2(idx) + (it.tag ? ' · ' + esc(it.tag) : '') + '</span><h3>' + esc(txf(s, it, 'title')) + '</h3>' + (it.sub ? '<p class="tf-role">' + esc(txf(s, it, 'sub')) + '</p>' : '') + '</div></div>' +
       '<div class="tf-body"><div class="tf-col">' +
       (about ? '<h5>About this team</h5><p class="pre">' + esc(about) + '</p>' : '') +
       (gear.length ? '<h5>Standard kit</h5><ul class="tf-kit">' + gear.map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul>' : '') +
       (tips.length ? '<h5>Good to know</h5><ul class="tf-tips">' + tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
       (ranks.length ? '<h5>Rank ladder</h5><ol class="tf-ladder">' + ranks.map(function (r, i) { return '<li><i>' + (i + 1) + '</i><b>' + esc(r[0]) + '</b>' + (r[1] ? '<em>' + esc(r[1]) + '</em>' : '') + '</li>'; }).join('') + '</ol>' : '') +
-      '</div><aside class="tf-side">' + (it.img ? '<img class="tf-em big" src="' + esc(it.img) + '" alt="">' : '') + (facts.length ? '<dl>' + facts.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl>' : '<p class="meta">More details coming soon.</p>') + '</aside></div></div>';
+      '</div><aside class="tf-side">' + (it.img ? '<img class="tf-em big" src="' + esc(it.img) + '" alt="">' : '') + (facts.length ? '<dl>' + facts.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl>' : '<p class="meta">More details coming soon.</p>') + '</aside></div>' + (related(s, it) ? '<div class="tf-rel">' + related(s, it) + '</div>' : '') + '</div>';
     popup(h, true);
+  }
+  function txf(s, it, f) { return W.tx ? W.tx(s.id + '|' + it.id + '|' + f, it[f]) : it[f]; }
+  function related(s, it) {
+    var mine = tagList(it.tags), out = []; if (!mine.length && !it.tag) return '';
+    Object.keys(D().secs).forEach(function (k) { var o = D().secs[k]; if (o.type !== 'cards') return; o.items.forEach(function (x) { if (x === it) return; var sh = tagList(x.tags).filter(function (t) { return mine.indexOf(t) >= 0; }).length + (o === s && it.tag && x.tag === it.tag ? 0.5 : 0); if (sh) out.push({ s: o, x: x, n: sh }); }); });
+    out.sort(function (a, b) { return b.n - a.n; }); out = out.slice(0, 4);
+    return (mine.length ? '<div class="rel-tags">' + mine.map(function (t) { return '<span>#' + esc(t) + '</span>'; }).join('') + '</div>' : '') + (out.length ? '<div class="rel"><h5>Related</h5>' + out.map(function (r) { return '<button type="button" data-rel="' + r.s.id + '|' + r.x.id + '">' + esc(r.x.title) + '</button>'; }).join('') + '</div>' : '');
   }
   function openCard(s, it) {
     if (s.look === 'file') return openTeam(s, it);
     var meta = [it.sub, it.meta].filter(Boolean).join(' · ');
-    popup('<button class="close" id="popup-close">Close</button>' + (it.tag ? '<span class="tag" style="color:' + esc(it.tagColor) + '">' + esc(it.tag) + '</span>' : '') + '<h3>' + esc(it.title) + '</h3>' + (meta ? '<div class="meta">' + esc(meta) + '</div>' : '') +
-      (it.text ? '<p class="pre">' + esc(it.text) + '</p>' : '') + (it.details ? '<p class="pre">' + esc(it.details) + '</p>' : '') +
-      (it.tips && it.tips.length ? '<ul>' + it.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : ''));
+    popup('<button class="close" id="popup-close">Close</button>' + (it.tag ? '<span class="tag" style="color:' + esc(it.tagColor) + '">' + esc(it.tag) + '</span>' : '') + '<h3>' + esc(txf(s, it, 'title')) + '</h3>' + (meta ? '<div class="meta">' + esc(meta) + '</div>' : '') +
+      (it.text ? '<p class="pre">' + esc(txf(s, it, 'text')) + '</p>' : '') + (it.details ? '<p class="pre">' + esc(txf(s, it, 'details')) + '</p>' : '') +
+      (it.tips && it.tips.length ? '<ul>' + it.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') + related(s, it));
   }
   function activate(el) {
     var key = el.getAttribute('data-link'), a = key.split('|'), s = D().secs[a[0]];
@@ -309,32 +325,58 @@
   W.activate = activate; W.openCard = openCard;
 
   /* ---------- search ---------- */
-  var idx = [];
+  var idx = [], sFilter = '';
+  function tagList(v) { return String(v || '').split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean); }
   function buildIndex() {
     idx = [];
     D().pages.forEach(function (p) {
-      idx.push({ label: p.title, kind: 'Page', text: p.title.toLowerCase(), go: function () { W.go('p:' + p.id); } });
+      idx.push({ label: p.title, kind: 'Page', type: 'Page', tags: [], text: p.title.toLowerCase(), go: function () { W.go('p:' + p.id); } });
       p.sections.forEach(function (sid) {
         var s = D().secs[sid]; if (!s) return;
-        if (s.type === 'cards') s.items.forEach(function (it) { idx.push({ label: it.title, kind: it.tag || 'Card', text: [it.title, it.tag, it.sub, it.text, it.meta, it.details].join(' ').toLowerCase(), go: function () { if ((it.details || s.look === 'file') && !D().links[sid + '|' + it.id]) { W.go('s:' + sid); openCard(s, it); } else W.go('s:' + sid); } }); });
-        else if (s.type === 'table') s.items.forEach(function (r) { var v = s.cols.map(function (c) { return r[c.id] || ''; }); idx.push({ label: v[0], kind: p.title, text: v.join(' ').toLowerCase(), go: function () { W.go('s:' + sid); } }); });
-        else if (s.type === 'faq' || s.type === 'news') s.items.forEach(function (it) { idx.push({ label: it.title, kind: p.title, text: (it.title + ' ' + it.body).toLowerCase(), go: function () { W.go('s:' + sid); } }); });
-        else if (s.type === 'text') idx.push({ label: s.h || s.name, kind: p.title, text: ((s.h || '') + ' ' + s.body).toLowerCase(), go: function () { W.go('s:' + sid); } });
+        if (s.type === 'cards') s.items.forEach(function (it) { idx.push({ label: it.title, kind: it.tag || 'Card', type: 'Cards', tags: tagList(it.tags), text: [it.title, it.tag, it.sub, it.text, it.meta, it.details, it.tags].join(' ').toLowerCase(), go: function () { if ((it.details || s.look === 'file') && !D().links[sid + '|' + it.id]) { W.go('s:' + sid); openCard(s, it); } else W.go('s:' + sid); } }); });
+        else if (s.type === 'table') s.items.forEach(function (r) { var v = s.cols.map(function (c) { return r[c.id] || ''; }); idx.push({ label: v[0], kind: p.title, type: 'Tables', tags: [], text: v.join(' ').toLowerCase(), go: function () { W.go('s:' + sid); } }); });
+        else if (s.type === 'faq' || s.type === 'news') s.items.forEach(function (it) { idx.push({ label: it.title, kind: p.title, type: s.type === 'faq' ? 'Questions' : 'News', tags: tagList(it.tags), text: (it.title + ' ' + it.body + ' ' + (it.tags || '')).toLowerCase(), go: function () { W.go('s:' + sid); } }); });
+        else if (s.type === 'text') idx.push({ label: s.h || s.name, kind: p.title, type: 'Text', tags: [], text: ((s.h || '') + ' ' + s.body).toLowerCase(), go: function () { W.go('s:' + sid); } });
       });
     });
   }
+  /* forgiving match: allows a small typo per word */
+  function lev(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1; var p = [], i, j; for (j = 0; j <= b.length; j++) p[j] = j;
+    for (i = 1; i <= a.length; i++) { var prev = p[0], rowMin; p[0] = i; rowMin = p[0]; for (j = 1; j <= b.length; j++) { var t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, prev + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)); prev = t; if (p[j] < rowMin) rowMin = p[j]; } if (rowMin > max) return max + 1; }
+    return p[b.length];
+  }
+  function score(it, words) {
+    var total = 0, lab = it.label.toLowerCase(), tw = null;
+    for (var k = 0; k < words.length; k++) {
+      var w = words[k], sc = 0;
+      if (lab === w) sc = 100; else if (lab.indexOf(w) === 0) sc = 80; else if (lab.indexOf(w) >= 0) sc = 60; else if (it.tags.indexOf(w) >= 0) sc = 50; else if (it.text.indexOf(w) >= 0) sc = 30;
+      else if (w.length >= 4) { if (!tw) tw = (lab + ' ' + it.tags.join(' ') + ' ' + it.text).split(/[^a-z0-9]+/).filter(function (x) { return x.length >= 3; }); var mx = w.length >= 7 ? 2 : 1; for (var j = 0; j < tw.length; j++) { if (lev(w, tw[j], mx) <= mx) { sc = lab.indexOf(tw[j]) >= 0 ? 24 : 14; break; } } }
+      if (!sc) return 0; total += sc;
+    }
+    return total;
+  }
   function runSearch() {
-    var q = $('#search-input').value.trim().toLowerCase();
-    var hits = idx.filter(function (i) { return !q || i.text.indexOf(q) >= 0; }).slice(0, 12);
-    $('#search-results').innerHTML = hits.length ? hits.map(function (h, n) { return '<li><button data-hit="' + n + '"><span>' + esc(h.label) + '</span><small>' + esc(h.kind) + '</small></button></li>'; }).join('') : '<li class="empty">Nothing matches “' + esc(q) + '”. Try a name, a team or an item.</li>';
+    var raw = $('#search-input').value.trim().toLowerCase(), tagQ = '', q = raw;
+    if (raw.charAt(0) === '#') { tagQ = raw.slice(1).trim(); q = ''; }
+    var words = q.split(/\s+/).filter(Boolean), pool = idx.filter(function (i) { return !sFilter || (sFilter.charAt(0) === '#' ? i.tags.indexOf(sFilter.slice(1)) >= 0 : i.type === sFilter); });
+    if (tagQ) pool = pool.filter(function (i) { return i.tags.some(function (t) { return t.indexOf(tagQ) === 0; }); });
+    var hits = words.length ? pool.map(function (i) { return { i: i, s: score(i, words) }; }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).map(function (x) { return x.i; }) : pool;
+    hits = hits.slice(0, 14);
+    var types = [], tags = {}; idx.forEach(function (i) { if (types.indexOf(i.type) < 0) types.push(i.type); i.tags.forEach(function (t) { tags[t] = (tags[t] || 0) + 1; }); });
+    var tl = Object.keys(tags).sort(function (a, b) { return tags[b] - tags[a]; }).slice(0, 8), f = $('#search-filters');
+    if (f) f.innerHTML = types.length > 1 ? ['All'].concat(types).concat(tl.map(function (t) { return '#' + t; })).map(function (c) { var v = c === 'All' ? '' : c; return '<button type="button" class="chip" data-sf="' + esc(v) + '" aria-pressed="' + (v === sFilter) + '">' + esc(c) + '</button>'; }).join('') : '';
+    $('#search-results').innerHTML = hits.length ? hits.map(function (h, n) { return '<li><button data-hit="' + n + '"><span>' + esc(h.label) + '</span><small>' + esc(h.kind) + '</small></button></li>'; }).join('') : '<li class="empty">Nothing matches “' + esc(raw) + '”. Try a name, a team or an item. Tip: type # then a tag to browse by tag.</li>';
     $('#search-results').hits = hits;
   }
-  W.openSearch = function () { buildIndex(); var d = $('#search-dlg'); if (!d.open) d.showModal(); $('#search-input').value = ''; runSearch(); $('#search-input').focus(); };
+  W.openSearch = function () { buildIndex(); sFilter = ''; var d = $('#search-dlg'); if (!d.open) d.showModal(); $('#search-input').value = ''; runSearch(); $('#search-input').focus(); };
 
   /* ---------- visitor events ---------- */
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (t.closest('#search-open')) return W.openSearch();
+    var sf = t.closest('[data-sf]'); if (sf) { sFilter = sf.dataset.sf; runSearch(); return; }
+    var rl = t.closest('[data-rel]'); if (rl) { var ra = rl.dataset.rel.split('|'), rs = D().secs[ra[0]], ri = rs && rs.items.filter(function (x) { return x.id === ra[1]; })[0]; if (ri) openCard(rs, ri); return; }
     if (t.closest('#menu-btn')) { var o = $('.nav').classList.toggle('open'); $('#menu-btn').setAttribute('aria-expanded', String(o)); return; }
     if (t.closest('.nav a')) $('.nav').classList.remove('open');
     var hit = t.closest('[data-hit]');

@@ -98,6 +98,7 @@
   document.head.appendChild(css);
 
   function banner() { var b = $('#ev-banner'); if (!b) { b = document.createElement('div'); b.id = 'ev-banner'; var s = $('#site'); s.insertBefore(b, s.firstChild); } return b; }
+  function byB(e) { return e && e.showBy && e.by && W.badge ? '<span class="ev-by" style="display:inline-block;margin:0 8px 6px 0">' + W.badge(e.by) + '</span>' : ''; }
   function cdHtml(e) { return e.cd ? '<span class="ev-cd" data-to="' + esc(e.cd) + '"><small>' + esc(e.cdLabel || '') + '</small><span></span></span>' : ''; }
   function setImg(el, u) { var s = safeImg(u); if (s) el.style.backgroundImage = 'url("' + s.replace(/"/g, '%22') + '")'; }
 
@@ -113,13 +114,13 @@
   function layerOf(e) { return e.layer != null && e.layer !== '' ? +e.layer : ({ full: 1, banner: 2, popup: 3 })[e.mode] || 1; }
   function buildBanner(e) {
     var d = document.createElement('div'); d.className = 'ev-b' + (e.pulse ? ' pulse' : ''); d.style.setProperty('--ev', e.accent || '#2ee06b');
-    d.innerHTML = (e.tag ? '<span class="ev-t">' + esc(e.tag) + '</span>' : '') + '<span><b>' + esc(e.title) + '</b>' + (e.text ? ' ' + esc(e.text) : '') + '</span>' + cdHtml(e) + (hasBtn(e) ? '<button type="button" class="ev-btn">' + esc(e.btn) + '</button>' : '') + (e.closable ? '<button type="button" class="ev-x" aria-label="Close">×</button>' : '');
+    d.innerHTML = byB(e) + (e.tag ? '<span class="ev-t">' + esc(e.tag) + '</span>' : '') + '<span><b>' + esc(e.title) + '</b>' + (e.text ? ' ' + esc(e.text) : '') + '</span>' + cdHtml(e) + (hasBtn(e) ? '<button type="button" class="ev-btn">' + esc(e.btn) + '</button>' : '') + (e.closable ? '<button type="button" class="ev-x" aria-label="Close">×</button>' : '');
     var bb = $('.ev-btn', d); if (bb) bb.onclick = function () { go(e); }; var x = $('.ev-x', d); if (x) x.onclick = function () { ss('scp-ev-x-' + e.id + e.v, '1'); d.remove(); };
     return d;
   }
   function buildFull(full) {
     var o = document.createElement('div'); o.className = 'evl ev-fullc'; o.id = 'ev-full-' + full.id; o.style.setProperty('--ev', full.accent || '#e5372e'); o.setAttribute('role', 'alert');
-    o.innerHTML = '<div class="ev-bg"></div><div class="ev-shade"></div><div class="ev-card">' + (full.tag ? '<div class="ev-tag"><i></i>' + esc(full.tag) + '</div>' : '') + '<h1>' + esc(full.title) + '</h1>' + (full.text ? '<p class="ev-msg">' + esc(full.text) + '</p>' : '') + cdHtml(full) + (hasBtn(full) ? '<button type="button" class="ev-btn">' + esc(full.btn) + '</button>' : '') + '</div>' + (full.staff !== false ? '<div class="ev-staff"></div>' : '');
+    o.innerHTML = '<div class="ev-bg"></div><div class="ev-shade"></div><div class="ev-card">' + byB(full) + (full.tag ? '<div class="ev-tag"><i></i>' + esc(full.tag) + '</div>' : '') + '<h1>' + esc(full.title) + '</h1>' + (full.text ? '<p class="ev-msg">' + esc(full.text) + '</p>' : '') + cdHtml(full) + (hasBtn(full) ? '<button type="button" class="ev-btn">' + esc(full.btn) + '</button>' : '') + '</div>' + (full.staff !== false ? '<div class="ev-staff"></div>' : '');
     setImg($('.ev-bg', o), full.img); var fb = $('.ev-btn', o); if (fb) fb.onclick = function () { go(full); };
     var st = $('.ev-staff', o);
     if (st) {
@@ -134,7 +135,7 @@
   }
   function buildPop(pop) {
     var p = document.createElement('div'); p.className = 'evl ev-pop'; p.id = 'ev-pop-' + pop.id; p.style.setProperty('--ev', pop.accent || '#2ee06b');
-    p.innerHTML = '<div class="ev-pc" role="dialog" aria-modal="true">' + (safeImg(pop.img) ? '<div class="ev-pi"></div>' : '') + '<div class="ev-pb">' + (pop.tag ? '<span class="ev-tag"><i></i>' + esc(pop.tag) + '</span>' : '') + '<h2>' + esc(pop.title) + '</h2>' + (pop.text ? '<p>' + esc(pop.text) + '</p>' : '') + cdHtml(pop) + (hasBtn(pop) ? '<button type="button" class="ev-btn">' + esc(pop.btn) + '</button>' : '') + '</div><button type="button" class="ev-x" aria-label="Close">×</button></div>';
+    p.innerHTML = '<div class="ev-pc" role="dialog" aria-modal="true">' + (safeImg(pop.img) ? '<div class="ev-pi"></div>' : '') + '<div class="ev-pb">' + byB(pop) + (pop.tag ? '<span class="ev-tag"><i></i>' + esc(pop.tag) + '</span>' : '') + '<h2>' + esc(pop.title) + '</h2>' + (pop.text ? '<p>' + esc(pop.text) + '</p>' : '') + cdHtml(pop) + (hasBtn(pop) ? '<button type="button" class="ev-btn">' + esc(pop.btn) + '</button>' : '') + '</div><button type="button" class="ev-x" aria-label="Close">×</button></div>';
     var pi = $('.ev-pi', p); if (pi) setImg(pi, pop.img);
     function closeP() { ls('scp-ev-seen-' + pop.id + pop.v, '1'); p.remove(); }
     $('.ev-x', p).onclick = closeP; p.addEventListener('click', function (ev) { if (ev.target === p) closeP(); }); var pb = $('.ev-btn', p); if (pb) pb.onclick = function () { closeP(); go(pop); };
@@ -209,6 +210,7 @@
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px">' + lab('Button text (optional)', '<input id="f-btn" style="' + FS + '" value="' + esc(e.btn) + '">') +
       lab('Button goes to', '<select id="f-go" style="' + FS + '"><option value="">Nowhere (no button)</option>' + targets.map(function (t) { return '<option value="' + esc(t.ref) + '"' + (t.ref === e.go ? ' selected' : '') + '>' + esc(t.label) + '</option>'; }).join('') + '<option value="url"' + (e.go === 'url' ? ' selected' : '') + '>A web address…</option></select>') + '</div>' +
       (e.go === 'url' ? lab('Web address', '<input id="f-url" style="' + FS + '" value="' + esc(e.url) + '" placeholder="https://">') : '') +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="f-showby" ' + (e.showBy ? 'checked' : '') + ' style="width:20px;height:20px;accent-color:#2ee06b">Show a role label on this event</label>' + (e.showBy && W.doc.roles ? '<select id="f-by" style="' + FS + ';width:auto">' + W.doc.roles.map(function (r) { return '<option value="' + esc(r.id) + '"' + (r.id === e.by ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
       '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px">' + (e.mode !== 'full' ? '<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="f-close" ' + (e.closable ? 'checked' : '') + ' style="width:20px;height:20px;accent-color:#2ee06b">Visitors can close it</label>' : '<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="f-staff" ' + (e.staff !== false ? 'checked' : '') + ' style="width:20px;height:20px;accent-color:#2ee06b">Show staff log in buttons on the lock screen</label>') +
       (e.mode === 'banner' ? '<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="f-pulse" ' + (e.pulse ? 'checked' : '') + ' style="width:20px;height:20px;accent-color:#2ee06b">Flash like an alarm</label>' : '') + '</div>';
   }
@@ -231,8 +233,8 @@
   body.addEventListener('change', function (ev) {
     var t = ev.target; if (!cur) { if (t.getAttribute('data-on')) { var e0 = evs().filter(function (e) { return e.id === t.getAttribute('data-on'); })[0]; if (e0) { e0.on = t.checked; e0.v = Date.now(); W.commit(); tick(true); view(); } } return; }
     if (t.id === 'f-file' && t.files[0]) { readImg(t.files[0], function (u) { cur.img = u; cur.v = Date.now(); changed(); view(); }); t.value = ''; return; }
-    var map = { 'f-on': function () { cur.on = t.checked; }, 'f-mode': function () { cur.mode = t.value; }, 'f-go': function () { cur.go = t.value; }, 'f-auto': function () { cur.autoEnd = t.checked; }, 'f-close': function () { cur.closable = t.checked; }, 'f-staff': function () { cur.staff = t.checked; }, 'f-pulse': function () { cur.pulse = t.checked; }, 'f-layer': function () { cur.layer = +t.value; } };
-    if (map[t.id]) { map[t.id](); cur.v = Date.now(); changed(); if (['f-on', 'f-mode', 'f-go'].indexOf(t.id) >= 0) view(); }
+    var map = { 'f-on': function () { cur.on = t.checked; }, 'f-mode': function () { cur.mode = t.value; }, 'f-go': function () { cur.go = t.value; }, 'f-auto': function () { cur.autoEnd = t.checked; }, 'f-close': function () { cur.closable = t.checked; }, 'f-staff': function () { cur.staff = t.checked; }, 'f-pulse': function () { cur.pulse = t.checked; }, 'f-layer': function () { cur.layer = +t.value; }, 'f-showby': function () { cur.showBy = t.checked; if (t.checked && !cur.by) cur.by = (W.gate && W.gate.role) || 'owner'; }, 'f-by': function () { cur.by = t.value; } };
+    if (map[t.id]) { map[t.id](); cur.v = Date.now(); changed(); if (['f-on', 'f-mode', 'f-go', 'f-showby'].indexOf(t.id) >= 0) view(); }
   });
   body.addEventListener('input', function (ev) {
     var t = ev.target; if (!cur) return;
@@ -246,6 +248,6 @@
   var tbr = $('.tb-right'), pb0 = $('#preview-btn');
   if (tbr && pb0) { var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'tb-btn'; mb.id = 'modprev-btn'; mb.textContent = 'Mod preview'; mb.title = 'See the site as normal, without any events covering it'; tbr.insertBefore(mb, pb0); mb.onclick = function () { startPreview(true); }; pb0.addEventListener('click', function () { if (!W.mode.preview) { W.events.hide = false; } setTimeout(syncPrev, 50); }); pb0.title = 'See what visitors see right now, events included'; }
   (W.cmdHooks = W.cmdHooks || []).push(function () { return ([{ t: 'Events: lock the site, banners, alerts, pop-ups', h: 'Tool', run: open }, { t: 'Mod preview (no events covering the site)', h: 'View', run: function () { startPreview(true); } }]); });
-  W.events = { open: open, make: newEvent, hide: false, tick: function () { tick(true); } };
+  W.events = { liveList: function () { var n = Date.now(); return evs().filter(function (e) { return status(e, n) === 'live'; }); }, go: go, open: open, make: newEvent, hide: false, tick: function () { tick(true); } };
   tick(true);
 })();

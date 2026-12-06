@@ -50,20 +50,23 @@
     slides: { label: 'Rotating pictures', desc: 'Pictures that fade in and out on their own', icon: 'image' },
     embed: { label: 'Video / embed', desc: 'YouTube or any web page', icon: 'play' },
     links: { label: 'Link buttons', desc: 'A row of buttons, e.g. Discord and Roblox', icon: 'link' },
+    poll: { label: 'Poll', desc: 'Visitors vote and see live results', icon: 'list' },
+    comments: { label: 'Comments and reactions', desc: 'Visitors react and leave comments', icon: 'page' },
     divider: { label: 'Divider', desc: 'A thin line', icon: 'divider' },
     spacer: { label: 'Space', desc: 'Empty space', icon: 'spacer' }
   };
-  W.TYPE_ORDER = ['title', 'text', 'cards', 'table', 'faq', 'news', 'banner', 'hero', 'picture', 'gallery', 'slides', 'embed', 'links', 'button', 'divider', 'spacer'];
-  W.ITEM_NAME = { cards: 'card', table: 'row', faq: 'question', news: 'post', hero: 'stat', gallery: 'picture', slides: 'picture', links: 'link' };
+  W.TYPE_ORDER = ['title', 'text', 'cards', 'table', 'faq', 'news', 'banner', 'hero', 'picture', 'gallery', 'slides', 'embed', 'links', 'poll', 'comments', 'button', 'divider', 'spacer'];
+  W.ITEM_NAME = { cards: 'card', table: 'row', faq: 'question', news: 'post', hero: 'stat', gallery: 'picture', slides: 'picture', links: 'link', poll: 'option' };
 
   W.makeItem = function (s) {
     var id = W.uid('i'), t = s.type;
-    if (t === 'cards') return { id: id, tag: '', tagColor: '#2ee06b', swatch: '', img: '', title: 'New card', sub: '', text: 'Describe it here.', meta: '', bg: '', details: '', tips: [], banner: '', base: '', slots: '', cost: '', access: '', ranks: '', gear: '' };
-    if (t === 'faq') return { id: id, title: 'New question', body: 'Write the answer here.' };
-    if (t === 'news') return { id: id, date: W.today(), title: 'New post', body: 'Write your update here.' };
+    if (t === 'cards') return { id: id, tag: '', tagColor: '#2ee06b', swatch: '', img: '', title: 'New card', sub: '', text: 'Describe it here.', meta: '', bg: '', details: '', tips: [], banner: '', base: '', slots: '', cost: '', access: '', ranks: '', gear: '', tags: '' };
+    if (t === 'faq') return { id: id, title: 'New question', body: 'Write the answer here.', tags: '' };
+    if (t === 'news') return { id: id, date: W.today(), title: 'New post', body: 'Write your update here.', tags: '' };
     if (t === 'hero') return { id: id, num: '0', label: 'Label' };
     if (t === 'gallery' || t === 'slides') return { id: id, img: '', alt: '', caption: '' };
     if (t === 'links') return { id: id, label: 'New link', url: '' };
+    if (t === 'poll') return { id: id, label: 'Option' };
     if (t === 'table') { var r = { id: id }; s.cols.forEach(function (c, i) { r[c.id] = i === 0 ? 'New row' : ''; }); return r; }
     return null;
   };
@@ -83,6 +86,8 @@
     else if (type === 'spacer') s.h = 48;
     else if (type === 'gallery') { Object.assign(s, { minw: 280, items: [] }); add(3); }
     else if (type === 'slides') { Object.assign(s, { w: 'wide', ratio: '16:9', fit: 'cover', fx: 'fade', inMs: 1200, outMs: 1200, holdMs: 4000, gapMs: 0, startMs: 0, shuf: false, kb: false, arrows: true, dots: true, hov: true, auto: true, items: [] }); add(3); }
+    else if (type === 'poll') { Object.assign(s, { h: 'Poll', q: 'Which team should we cover next?', show: 'after', need: 'none', change: true, closes: '', items: [] }); add(3); s.items.forEach(function (it, i) { it.label = ['Security', 'Medical', 'Engineering'][i] || 'Option ' + (i + 1); }); }
+    else if (type === 'comments') Object.assign(s, { h: 'What do you think?', reacts: true, emojis: '👍 ❤️ 😮 😂 🔥', comments: true, need: 'none', maxLen: 400, noLinks: true });
     else if (type === 'embed') Object.assign(s, { url: '', ratio: '16:9', title: '' });
     else if (type === 'links') { Object.assign(s, { align: 'left', look: 'filled', items: [] }); add(2); s.items[0].label = 'Discord'; s.items[1].label = 'Play on Roblox'; }
     return s;
@@ -259,6 +264,12 @@
     d.theme = Object.assign({}, W.THEME_DEFAULT, d.theme || {});
     d.g = d.g || {}; if (d.g.credit == null) d.g.credit = 'SCP Foundation content is available under CC BY-SA 3.0 from scp-wiki.wikidot.com.';
     d.settings = d.settings || {}; d.settings.discord = Object.assign({ clientId: '', modIds: [], allowCode: true }, d.settings.discord || {}); d.settings.github = Object.assign({ owner: '', repo: '', branch: 'main', path: 'edits.js' }, d.settings.github || {});
+    if (!Array.isArray(d.roles) || !d.roles.length) d.roles = [
+      { id: 'owner', name: 'Owner', icon: '👑', c1: '#ffd54a', c2: '#ff9f1a', ang: 90 },
+      { id: 'editor', name: 'Editor', icon: '✏️', c1: '#4ad8ff', c2: '#2e7bff', ang: 90 },
+      { id: 'mod', name: 'Community mod', icon: '🛡️', c1: '#2ee06b', c2: '#14a8a0', ang: 90 },
+      { id: 'vip', name: 'VIP', icon: '⭐', c1: '#ff7ad9', c2: '#9a6bff', ang: 90 } ];
+    if (!d.roleOf) d.roleOf = {};
     d.g = d.g || {}; d.st = d.st || {}; d.links = d.links || {}; d.extras = d.extras || {}; d.nodes = d.nodes || {};
     if (!d.pages || !d.pages.length) return seed();
     return d;

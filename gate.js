@@ -13,7 +13,7 @@
   async function seal(text, pass) { var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), key = await kdf(pass, salt, ITER); var ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, enc.encode(text)); return { v: 1, i: ITER, s: b64(salt), n: b64(iv), c: b64(new Uint8Array(ct)) }; }
   async function unseal(o, pass) { var key = await kdf(pass, unb64(o.s), o.i || ITER); return dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.n) }, key, unb64(o.c))); }
 
-  var G = W.gate = { unlocked: false, key: '', starter: false, staffPlain: '', staffNew: null, vaultOn: !!(window.SITE_EDITS && window.SITE_EDITS.vault), seal: seal, unseal: unseal };
+  var G = W.gate = { unlocked: false, key: '', starter: false, staffPlain: '', staffNew: null, role: 'owner', name: '', me: '', mk: '', pass: '', env: null, v2: false, vaultOn: !!(window.SITE_EDITS && window.SITE_EDITS.vault), seal: seal, unseal: unseal };
 
   /* ---------- the public "coming soon" page that goes in place of your real pages ---------- */
   function stub(real) {
@@ -21,19 +21,122 @@
     var d = { stub: true, theme: real.theme, g: {}, st: {}, links: {}, extras: {}, nodes: {}, pages: [{ id: 'home', title: 'Home', nav: true, sections: [h.id] }], secs: {}, events: (real.events || []).filter(function (e) { return e.on; }) };
     d.secs[h.id] = h;
     d.settings = { discord: { clientId: (real.settings && real.settings.discord && real.settings.discord.clientId) || '', modIds: [], allowCode: true }, github: {} };
-    if (real.community) d.community = real.community;
+    if (real.community) d.community = real.community; d.roles = real.roles || [];
+    d.notifs = real.notifs || []; d.notifCfg = real.notifCfg || {};
     return d;
   }
   var HEAD = '/* Saved by the mod editor. Upload this file in place of the old edits.js. */\n';
+  /* sections marked "only this role" are scrambled with that role's access code; the public file only carries a locked box */
+  async function publicDoc() {
+    var d = W.doc, by = {};
+    Object.keys(d.secs || {}).forEach(function (id) { var x = d.secs[id]; if (x && x.vis && x.type !== 'vip') (by[x.vis] = by[x.vis] || {})[id] = x; });
+    var rs = Object.keys(by), hasOld = d.vip && Object.keys(d.vip).length;
+    if (!rs.length && !hasOld) return d;
+    if (rs.length && !G.v2) throw new Error('VIP sections need your own staff key first (Security tab, Staff key). Nothing was published.');
+    var c = JSON.parse(JSON.stringify(d)), keep = {}; c.vip = {};
+    Object.keys(c.secs).forEach(function (id) { var x = c.secs[id]; if (x && x.type === 'vip' && x.role) keep[x.role] = 1; });
+    for (var i = 0; i < rs.length; i++) {
+      var r = rs[i], key = await G.vipKey(r), nm = ((d.roles || []).filter(function (q) { return q.id === r; })[0] || {}).name || 'VIP';
+      c.vip[r] = await seal(JSON.stringify(by[r]), key);
+      Object.keys(by[r]).forEach(function (id) { c.secs[id] = { id: id, type: 'vip', name: nm + ' area', role: r }; });
+    }
+    Object.keys(keep).forEach(function (r) { if (!c.vip[r] && d.vip && d.vip[r]) c.vip[r] = d.vip[r]; });
+    if (!Object.keys(c.vip).length) delete c.vip;
+    return c;
+  }
   G.exportText = async function () {
-    if (!G.vaultOn || !G.key) return W.exportText();
-    var rev = W.rev || Date.now(), vault = await seal(JSON.stringify({ rev: rev, doc: W.doc }), G.key);
+    var rev = W.rev || Date.now();
+    if (!G.vaultOn || !G.key) return HEAD + 'window.SITE_EDITS = ' + JSON.stringify({ rev: rev, doc: await publicDoc() }) + ';\n';
+    var vault = await seal(JSON.stringify({ rev: rev, doc: W.doc }), G.key);
     return HEAD + 'window.SITE_EDITS = ' + JSON.stringify({ rev: rev, doc: W.fix(stub(W.doc)), vault: vault }) + ';\n';
   };
-  /* a new staff key re-scrambles the editing tools; Update site then uploads staff.dat */
+  /* ---------- staff accounts: one random master key opens the tools; each person has their own key that unlocks a copy of it ---------- */
+  function rand(n) { return crypto.getRandomValues(new Uint8Array(n)); }
+  function rid() { var al = 'abcdefghjkmnpqrstuvwxyz23456789', r = rand(6), k = ''; for (var i = 0; i < r.length; i++) k += al[r[i] % al.length]; return k; }
+  function genKey() { var al = 'abcdefghjkmnpqrstuvwxyz23456789', r = rand(20), k = ''; for (var i = 0; i < r.length; i++) k += al[r[i] % al.length]; return k.replace(/(.{5})(?=.)/g, '$1-'); }
+  function mkKey(mk) { return crypto.subtle.importKey('raw', unb64(mk), 'AES-GCM', false, ['encrypt', 'decrypt']); }
+  async function openEnv(o, pass) {
+    if (o.v !== 2) return { plain: await unseal(o, pass), role: 'owner', name: '', id: '', mk: '' };
+    var dk = await kdf(pass, unb64(o.s), o.i || ITER), hit = null, sl = o.slots || [];
+    for (var i = 0; i < sl.length && !hit; i++) { try { hit = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(sl[i].n) }, dk, unb64(sl[i].c)))); hit.id = sl[i].id; } catch (e) { hit = null; } }
+    if (!hit && o.root) {
+      try {
+        var pk = await crypto.subtle.importKey('pkcs8', unb64(await unseal(o.root.priv, pass)), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+        var raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, pk, unb64(o.root.wrap))); hit = { mk: b64(raw), role: 'owner', name: 'Owner (owner code)', id: '', root: true };
+      } catch (e) { hit = null; }
+    }
+    if (!hit) throw new Error('bad key');
+    var plain = dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.n) }, await mkKey(hit.mk), unb64(o.c)));
+    return { plain: plain, role: hit.role || 'editor', name: hit.name || '', id: hit.id, mk: hit.mk, root: !!hit.root };
+  }
+  async function mkSlot(pass, id, role, name, mk) {
+    var dk = await kdf(pass, unb64(G.env.s), G.env.i || ITER), iv = rand(12), ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, dk, enc.encode(JSON.stringify({ mk: mk, role: role, name: name })));
+    return { id: id, n: b64(iv), c: b64(new Uint8Array(ct)) };
+  }
+  async function pack() {
+    var iv = rand(12), ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, await mkKey(G.mk), enc.encode(G.staffPlain));
+    var out = { v: 2, i: G.env.i || ITER, s: G.env.s, n: b64(iv), c: b64(new Uint8Array(ct)), slots: G.env.slots };
+    if (G.env.root) { var pub = await crypto.subtle.importKey('spki', unb64(G.env.root.pub), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']); out.root = { pub: G.env.root.pub, priv: G.env.root.priv, wrap: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, unb64(G.mk)))) }; }
+    return out;
+  }
+  function plainObj() { return JSON.parse(G.staffPlain); }
+  async function commit(p) { G.staffPlain = JSON.stringify(p); var o = await pack(); G.env = o; G.staffNew = JSON.stringify(o); }
+  G.members = function () { try { return plainObj().members || []; } catch (e) { return []; } };
+  G.ROLES_UNUSED = { owner: 'Owner: everything, including Security and staff accounts', editor: 'Editor: edit and publish, no Security tab', community: 'Community mod: Community tab only (moderate, notifications)' };
+  G.PERMS = [['pages', 'Edit pages and sections'], ['wires', 'Wires tab'], ['events', 'Events'], ['lang', 'Languages'], ['pics', 'Pictures and image tools'], ['settings', 'Site settings'], ['publish', 'Update site (publish)'], ['comm', 'See the Community tab'], ['notify', 'Write notifications'], ['cmod', 'Moderate: ban people, delete comments'], ['sec', 'See the Security tab'], ['roles', 'Manage roles and who has them'], ['accounts', 'Create and remove staff logins']];
+  G.perms = [];
+  /* the owner code: a very long code that opens everything and can undo anything. It is kept as a separate lock that is re-made whenever the master key changes. */
+  function b64u(u) { return b64(u).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function genOwnerCode() { return b64u(rand(18)) + '.' + b64u(rand(5)) + '.' + b64u(rand(27)); }
+  async function makeRoot(code) {
+    var kp = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
+    return { pub: b64(new Uint8Array(await crypto.subtle.exportKey('spki', kp.publicKey))), priv: await seal(b64(new Uint8Array(await crypto.subtle.exportKey('pkcs8', kp.privateKey))), code), wrap: '' };
+  }
+  G.root = false; G.freshOwner = '';
+  G.rank = function (id) { if (id === 'owner') return 0; var rs = (W.doc && W.doc.roles) || [], i = rs.map(function (r) { return r.id; }).indexOf(id); return i < 0 ? 999 : i; };
+  G.myRank = function () { return G.root ? -1 : G.rank(G.role); };
+  G.below = function (id) { return G.rank(id) > G.myRank(); };
+  function need(id) { if (!G.below(id)) throw new Error('That role is at or above yours. Only the owner code can change it.'); }
+  G.newOwnerCode = async function () {
+    if (!G.v2 || !G.root) throw new Error('Log in with the owner code to make a new one.');
+    var code = genOwnerCode(); G.env.root = await makeRoot(code); G.freshOwner = code; await commit(plainObj()); return code;
+  };
+  G.can = function (k) { return G.role === 'owner' || G.perms.indexOf(k) >= 0; };
+  G.setRolePerms = async function (id, list) { if (!G.v2) throw new Error('Set your own staff key first.'); need(id); var p = plainObj(); p.rolePerms = p.rolePerms || {}; p.rolePerms[id] = list; await commit(p); };
+  G.rolePerms = function (id) { try { return (plainObj().rolePerms || {})[id] || []; } catch (e) { return []; } };
+  G.vipKey = async function (id) { var p = plainObj(); p.vipKeys = p.vipKeys || {}; if (!p.vipKeys[id]) { p.vipKeys[id] = genKey(); await commit(p); } return p.vipKeys[id]; };
+  G.newVipKey = async function (id) { need(id); var p = plainObj(); p.vipKeys = p.vipKeys || {}; p.vipKeys[id] = genKey(); await commit(p); return p.vipKeys[id]; };
+  G.vipKeys = function () { try { return plainObj().vipKeys || {}; } catch (e) { return {}; } };
+  /* your own staff key: first time it also turns the single key into a master key with one slot (you) */
   G.setKey = async function (k) {
-    var p = JSON.parse(G.staffPlain); p.starter = false; G.staffPlain = JSON.stringify(p);
-    G.staffNew = JSON.stringify(await seal(G.staffPlain, k)); G.key = k; G.starter = false;
+    var p = plainObj(); p.starter = false;
+    if (G.v2 && G.root) throw new Error('You are in with the owner code. Log in with your own staff key to change it.');
+    if (!G.v2) {
+      G.root = false; G.mk = b64(rand(32)); G.me = rid(); G.env = { v: 2, i: ITER, s: b64(rand(16)), slots: [] }; G.v2 = true;
+      p.members = [{ id: G.me, name: 'Owner', role: 'owner' }]; G.name = G.name || 'Owner'; G.role = 'owner';
+      G.env.slots = [await mkSlot(k, G.me, 'owner', G.name, G.mk)]; G.freshOwner = genOwnerCode(); G.env.root = await makeRoot(G.freshOwner);
+    } else {
+      G.env.slots = G.env.slots.map(function (x) { return x; }); var me = (p.members || []).filter(function (m) { return m.id === G.me; })[0] || { role: 'owner', name: G.name };
+      var fresh = await mkSlot(k, G.me, me.role, me.name, G.mk); G.env.slots = G.env.slots.filter(function (x) { return x.id !== G.me; }).concat([fresh]);
+    }
+    G.pass = k; G.key = G.mk; G.starter = false; await commit(p);
+  };
+  G.addMember = async function (name, role) {
+    if (!G.v2 || !G.can('accounts')) throw new Error('Set your own staff key first.'); need(role);
+    var p = plainObj(), key = genKey(), id = rid(); p.members = (p.members || []).concat([{ id: id, name: name, role: role }]);
+    G.env.slots = G.env.slots.concat([await mkSlot(key, id, role, name, G.mk)]); await commit(p); return key;
+  };
+  /* removing someone swaps the master key, so their old key opens nothing new. Everyone else gets a fresh key. */
+  G.setMemberRole = async function (id, role) { if (!G.v2 || !G.can('accounts')) throw new Error('Not allowed.'); need(role); var p = plainObj(), ms = p.members || []; ms.forEach(function (m) { if (m.id === id) need(m.role); }); ms.forEach(function (m) { if (m.id === id) m.role = role; }); await commit(p); };
+  G.removeMember = async function (id) {
+    if (!G.v2 || !G.can('accounts') || id === G.me) throw new Error('Not allowed.');
+    var p = plainObj(), left = (p.members || []).filter(function (m) { return m.id !== id; }), out = []; (p.members || []).filter(function (m) { return m.id === id; }).forEach(function (m) { need(m.role); });
+    G.mk = b64(rand(32)); G.env.slots = [];
+    for (var i = 0; i < left.length; i++) {
+      var m = left[i], pw = m.id === G.me ? G.pass : genKey(); if (m.id !== G.me) out.push({ name: m.name, role: m.role, key: pw });
+      G.env.slots.push(await mkSlot(pw, m.id, m.role, m.name, G.mk));
+    }
+    p.members = left; G.key = G.mk; await commit(p); return out;
   };
   G.strength = function (p) {
     var n = String(p).length, c = (/[a-z]/.test(p) ? 1 : 0) + (/[A-Z]/.test(p) ? 1 : 0) + (/\d/.test(p) ? 1 : 0) + (/[^A-Za-z0-9]/.test(p) ? 1 : 0), spaces = (String(p).match(/\s+\S/g) || []).length;
@@ -53,7 +156,7 @@
     if (L.until && L.until > now) return 'Too many wrong tries. Locked for ' + Math.ceil((L.until - now) / 60000) + ' more minute(s).';
     var res; try { res = await fetch('staff.dat?cb=' + Date.now(), { cache: 'no-store' }); } catch (e) { return 'Could not reach the site files. Check your internet and try again.'; }
     if (!res.ok) return 'staff.dat is missing from the site. Upload it next to index.html.';
-    var plain, o; try { o = JSON.parse(await res.text()); plain = await unseal(o, key); } catch (e) {
+    var plain, o, info; try { o = JSON.parse(await res.text()); info = await openEnv(o, key); plain = info.plain; } catch (e) {
       var c = (L.n || 0) + 1; if (c >= n) { ls('scp-sec-lock', JSON.stringify({ n: 0, until: now + mins * 60000 })); note('Locked out after ' + c + ' wrong keys'); return 'Too many wrong tries. Locked for ' + mins + ' minutes.'; }
       ls('scp-sec-lock', JSON.stringify({ n: c })); note('Wrong staff key (' + c + ' of ' + n + ')'); return 'That key is not right. ' + (n - c) + ' tries left.';
     }
@@ -61,9 +164,14 @@
     var p = JSON.parse(plain);
     /* content lock: swap the coming-soon page for the real pages */
     if (window.SITE_EDITS && window.SITE_EDITS.vault && W.doc.stub) {
-      try { var real = JSON.parse(await unseal(window.SITE_EDITS.vault, ckey || key)); W.adopt(real.doc, real.rev); } catch (e) { return ckey ? 'That content key is not right either.' : 'NEED:Staff tools opened, but your pages are locked with a different key (the one you set before the tools were updated). Type that key below.'; }
+      try { var real = null, ks = info.mk ? [info.mk, ckey || key] : [ckey || key]; for (var q = 0; q < ks.length && !real; q++) { try { real = JSON.parse(await unseal(window.SITE_EDITS.vault, ks[q])); } catch (z) {} } if (!real) throw new Error('vault'); W.adopt(real.doc, real.rev); } catch (e) { return ckey ? 'That content key is not right either.' : 'NEED:Staff tools opened, but your pages are locked with a different key (the one you set before the tools were updated). Type that key below.'; }
     }
-    G.staffPlain = plain; G.key = ckey || key; G.starter = !!p.starter;
+    G.staffPlain = plain; G.key = info.mk || ckey || key; G.starter = !!p.starter;
+    if (o.v === 2) { G.v2 = true; G.env = o; G.mk = info.mk; G.me = info.id; G.pass = key; } var mm = (p.members || []).filter(function (m) { return m.id === info.id; })[0]; G.root = !!info.root || o.v !== 2; G.role = mm ? mm.role : info.role; G.name = (mm && mm.name) || info.name || '';
+    G.perms = G.role === 'owner' ? G.PERMS.map(function (x) { return x[0]; }) : (p.rolePerms && p.rolePerms[G.role]) || [];
+    G.PERMS.forEach(function (x) { if (!G.can(x[0])) document.body.classList.add('np-' + x[0]); });
+    /* put the VIP sections back so staff see and keep the real content */
+    try { var vk = p.vipKeys || {}, dd = W.doc, ch = false; for (var vi = 0; vi < Object.keys(dd.secs).length; vi++) { var sx = dd.secs[Object.keys(dd.secs)[vi]]; if (sx && sx.type === 'vip' && dd.vip && dd.vip[sx.role] && vk[sx.role]) { var real = JSON.parse(await unseal(dd.vip[sx.role], vk[sx.role])); Object.keys(real).forEach(function (id) { dd.secs[id] = real[id]; }); ch = true; } } if (ch) W.adopt(dd, W.rev); } catch (e) {}
     if (p.css) { var st = document.createElement('style'); st.id = 'staff-css'; st.textContent = p.css; document.head.appendChild(st); }
     for (var i = 0; i < p.js.length; i++) await run(p.js[i].t);
     G.unlocked = true; return '';
