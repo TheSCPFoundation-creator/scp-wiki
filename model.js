@@ -52,10 +52,14 @@
     links: { label: 'Link buttons', desc: 'A row of buttons, e.g. Discord and Roblox', icon: 'link' },
     poll: { label: 'Poll', desc: 'Visitors vote and see live results', icon: 'list' },
     comments: { label: 'Comments and reactions', desc: 'Visitors react and leave comments', icon: 'page' },
+    guestbook: { label: 'Guestbook', desc: 'Visitors sign a short message', icon: 'page' },
+    qa: { label: 'Questions and answers', desc: 'Visitors ask, anyone can reply, staff answers stand out', icon: 'page' },
+    reviews: { label: 'Reviews and star rating', desc: 'Visitors give 1 to 5 stars and an optional review', icon: 'page' },
+    helpful: { label: 'Was this helpful?', desc: 'A thumbs up and thumbs down with live counts', icon: 'page' },
     divider: { label: 'Divider', desc: 'A thin line', icon: 'divider' },
     spacer: { label: 'Space', desc: 'Empty space', icon: 'spacer' }
   };
-  W.TYPE_ORDER = ['title', 'text', 'cards', 'table', 'faq', 'news', 'banner', 'hero', 'picture', 'gallery', 'slides', 'embed', 'links', 'poll', 'comments', 'button', 'divider', 'spacer'];
+  W.TYPE_ORDER = ['title', 'text', 'cards', 'table', 'faq', 'news', 'banner', 'hero', 'picture', 'gallery', 'slides', 'embed', 'links', 'poll', 'comments', 'guestbook', 'qa', 'reviews', 'helpful', 'button', 'divider', 'spacer'];
   W.ITEM_NAME = { cards: 'card', table: 'row', faq: 'question', news: 'post', hero: 'stat', gallery: 'picture', slides: 'picture', links: 'link', poll: 'option' };
 
   W.makeItem = function (s) {
@@ -88,6 +92,10 @@
     else if (type === 'slides') { Object.assign(s, { w: 'wide', ratio: '16:9', fit: 'cover', fx: 'fade', inMs: 1200, outMs: 1200, holdMs: 4000, gapMs: 0, startMs: 0, shuf: false, kb: false, arrows: true, dots: true, hov: true, auto: true, items: [] }); add(3); }
     else if (type === 'poll') { Object.assign(s, { h: 'Poll', q: 'Which team should we cover next?', show: 'after', need: 'none', change: true, closes: '', items: [] }); add(3); s.items.forEach(function (it, i) { it.label = ['Security', 'Medical', 'Engineering'][i] || 'Option ' + (i + 1); }); }
     else if (type === 'comments') Object.assign(s, { h: 'What do you think?', reacts: true, emojis: '👍 ❤️ 😮 😂 🔥', comments: true, need: 'none', maxLen: 400, noLinks: true });
+    else if (type === 'guestbook') Object.assign(s, { h: 'Sign the guestbook', reacts: false, comments: true, need: 'none', maxLen: 160, noLinks: true, ph: 'Say hello', btn: 'Sign' });
+    else if (type === 'qa') Object.assign(s, { h: 'Questions and answers', reacts: false, comments: true, need: 'none', maxLen: 300, noLinks: true, ph: 'Ask a question', btn: 'Ask' });
+    else if (type === 'reviews') Object.assign(s, { h: 'Reviews', reacts: false, comments: true, need: 'none', maxLen: 300, noLinks: true, ph: 'Write a review (optional)', btn: 'Post review' });
+    else if (type === 'helpful') Object.assign(s, { h: 'Was this helpful?', reacts: true, emojis: '👍 👎', comments: false, need: 'none' });
     else if (type === 'embed') Object.assign(s, { url: '', ratio: '16:9', title: '' });
     else if (type === 'links') { Object.assign(s, { align: 'left', look: 'filled', items: [] }); add(2); s.items[0].label = 'Discord'; s.items[1].label = 'Play on Roblox'; }
     return s;

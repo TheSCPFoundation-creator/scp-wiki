@@ -95,8 +95,9 @@
     return '<div class="wrap"><div class="poll" data-soc="poll" data-sid="' + s.id + '">' + T(s, 'h', 'h3', 'tx-h', 'Poll title', { opt: 1 }) + T(s, 'q', 'p', 'poll-q', 'Your question', { ml: 1 }) + '<div class="po-list">' + opts + '</div><p class="po-msg" data-msg></p></div></div>';
   };
   R.comments = function (s) {
-    return '<div class="wrap"><div class="socc" data-soc="comments" data-sid="' + s.id + '">' + T(s, 'h', 'h3', 'tx-h', 'Heading', { opt: 1 }) + (s.reacts !== false ? '<div class="rx" data-rx></div>' : '') + (s.comments !== false ? '<div class="cmt-form" data-form></div><div class="cmt-list" data-list></div>' : '') + '</div></div>';
+    return '<div class="wrap"><div class="socc" data-soc="comments" data-sid="' + s.id + '">' + T(s, 'h', 'h3', 'tx-h', 'Heading', { opt: 1 }) + (s.reacts !== false ? '<div class="rx" data-rx></div>' : '') + (s.type === 'reviews' ? '<div class="rv-sum" data-sum></div>' : '') + (s.comments !== false ? '<div class="cmt-form" data-form></div><div class="cmt-list" data-list></div>' : '') + '</div></div>';
   };
+  R.guestbook = R.qa = R.reviews = R.helpful = R.comments;
   W.R = R;
   R.table = function (s) {
     var edit = E();
