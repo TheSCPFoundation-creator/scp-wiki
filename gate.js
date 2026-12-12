@@ -82,8 +82,19 @@
   function plainObj() { return JSON.parse(G.staffPlain); }
   async function commit(p) { G.staffPlain = JSON.stringify(p); var o = await pack(); G.env = o; G.staffNew = JSON.stringify(o); }
   G.roster = function () { try { var r = plainObj().roster || {}; return Object.keys(r).map(function (id) { return { id: id, name: r[id].name, role: r[id].role }; }); } catch (e) { return []; } };
-  G.PERMS = [['pages', 'Edit pages and sections'], ['wires', 'Wires tab'], ['events', 'Events'], ['lang', 'Languages'], ['pics', 'Pictures and image tools'], ['settings', 'Site settings'], ['publish', 'Update site (publish)'], ['comm', 'See the Community tab'], ['notify', 'Write notifications'], ['cmod', 'Moderate: ban people, delete comments'], ['sec', 'See the Security tab'], ['roles', 'Manage roles and who has them'], ['accounts', 'Manage the staff list (Discord IDs and roles)']];
+  G.PERMS = [['pages', 'Edit pages and sections'], ['wires', 'Wires tab'], ['events', 'Events'], ['lang', 'Languages'], ['pics', 'Pictures and image tools'], ['settings', 'Site settings'], ['publish', 'Update site (publish)'], ['comm', 'See the Community tab'], ['notify', 'Write notifications'], ['cmod', 'Moderate: ban people, delete comments'], ['sec', 'See the Security tab'], ['roles', 'Manage roles and who has them'], ['accounts', 'Manage the staff list (Discord IDs and roles)'], ['logs', 'See the activity log and live watcher'], ['notes', 'Staff notes and page review']];
   G.perms = [];
+  /* generic staff-only store (notes, log key) kept inside the encrypted payload */
+  G.pget = function (k) { try { return plainObj()[k]; } catch (e) { return undefined; } };
+  G.pset = async function (k, v) { var p = plainObj(); p[k] = v; await commit(p); };
+  /* activity log key pair: the private half lives only in the encrypted staff payload */
+  G.ensureLog = async function () {
+    if (!G.can('logs')) throw new Error('Your role cannot use the activity log.');
+    var p = plainObj(); if (p.logPriv && p.logPub) return p.logPub;
+    var kp = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
+    p.logPub = b64(new Uint8Array(await crypto.subtle.exportKey('spki', kp.publicKey))); p.logPriv = b64(new Uint8Array(await crypto.subtle.exportKey('pkcs8', kp.privateKey))); await commit(p); return p.logPub;
+  };
+  G.logPriv = async function () { var p = plainObj(); if (!p.logPriv || !G.can('logs')) return null; return crypto.subtle.importKey('pkcs8', unb64(p.logPriv), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']); };
   /* the owner code is made when staff.dat is built (not on the website). It is a separate lock that is re-wrapped whenever the master key changes. */
   G.root = false; G.freshOwner = '';
   G.rank = function (id) { if (id === 'owner') return 0; var rs = (W.doc && W.doc.roles) || [], i = rs.map(function (r) { return r.id; }).indexOf(id); return i < 0 ? 999 : i; };
@@ -107,16 +118,16 @@
       if (!myId()) throw new Error('Log in with Discord on the site first (top right). Your Discord ID is then put on the staff list as the owner.');
       p.roster[myId()] = { name: W.user.name || 'Owner', role: 'owner' };
     }
-    G.mk = b64(rand(32)); G.env.slots = [await mkSlot(k, 'acc', 'owner', 'Staff', G.mk)];
+    G.mk = b64(rand(32)); G.env.slots = [await mkSlot(k, 'acc', 'owner', 'Staff', G.mk)]; try { if (W.act) W.act.log('staff', 'Changed the access code'); } catch (e) {}
     G.pass = k; G.key = G.mk; G.starter = false; await commit(p);
   };
   G.setPerson = async function (id, name, role) {
     if (!G.v2 || !G.can('accounts')) throw new Error('Not allowed.'); if (!/^\d{15,22}$/.test(id)) throw new Error('That does not look like a Discord ID (15 to 22 numbers).'); need(role);
-    var p = plainObj(); p.roster = p.roster || {}; if (p.roster[id]) need(p.roster[id].role); p.roster[id] = { name: name, role: role }; await commit(p);
+    var p = plainObj(); p.roster = p.roster || {}; if (p.roster[id]) need(p.roster[id].role); p.roster[id] = { name: name, role: role }; await commit(p); try { if (W.act) W.act.log('staff', 'Staff list: set ' + (name || id) + ' to ' + role); } catch (e) {}
   };
   G.removePerson = async function (id) {
     if (!G.v2 || !G.can('accounts')) throw new Error('Not allowed.'); if (id === G.me && !G.root) throw new Error('You cannot remove yourself.');
-    var p = plainObj(), r = (p.roster || {})[id]; if (!r) return; need(r.role); delete p.roster[id]; await commit(p);
+    var p = plainObj(), r = (p.roster || {})[id]; if (!r) return; need(r.role); delete p.roster[id]; await commit(p); try { if (W.act) W.act.log('staff', 'Staff list: removed ' + (r.name || id)); } catch (e) {}
   };
   G.strength = function (p) {
     var n = String(p).length, c = (/[a-z]/.test(p) ? 1 : 0) + (/[A-Z]/.test(p) ? 1 : 0) + (/\d/.test(p) ? 1 : 0) + (/[^A-Za-z0-9]/.test(p) ? 1 : 0), spaces = (String(p).match(/\s+\S/g) || []).length;
@@ -125,7 +136,7 @@
 
   /* ---------- lockout (slows guessing; the real protection is the strong key) ---------- */
   function lock() { try { return JSON.parse(ls('scp-sec-lock') || '{}'); } catch (e) { return {}; } }
-  function note(w) { try { var l = JSON.parse(ls('scp-sec-log') || '[]'); l.unshift({ t: Date.now(), w: w }); ls('scp-sec-log', JSON.stringify(l.slice(0, 60))); } catch (e) {} }
+  function note(w) { try { if (W.act) W.act.log('sec', w, 1); } catch (e) {} try { var l = JSON.parse(ls('scp-sec-log') || '[]'); l.unshift({ t: Date.now(), w: w }); ls('scp-sec-log', JSON.stringify(l.slice(0, 60))); } catch (e) {} }
   function lim() { return (W.doc && W.doc.security) || {}; }
 
   /* ---------- load the staff tools ---------- */
@@ -161,7 +172,7 @@
     try { var vk = p.vipKeys || {}, dd = W.doc, ch = false; for (var vi = 0; vi < Object.keys(dd.secs).length; vi++) { var sx = dd.secs[Object.keys(dd.secs)[vi]]; if (sx && sx.type === 'vip' && dd.vip && dd.vip[sx.role] && vk[sx.role]) { var real = JSON.parse(await unseal(dd.vip[sx.role], vk[sx.role])); Object.keys(real).forEach(function (id) { dd.secs[id] = real[id]; }); ch = true; } } if (ch) W.adopt(dd, W.rev); } catch (e) {}
     if (p.css) { var st = document.createElement('style'); st.id = 'staff-css'; st.textContent = p.css; document.head.appendChild(st); }
     for (var i = 0; i < p.js.length; i++) await run(p.js[i].t);
-    G.unlocked = true; return '';
+    G.unlocked = true; try { if (W.act) W.act.staffIn(); } catch (e) {} return '';
   }
   async function start(key, ckey) {
     if (G.unlocked) { if (W.enterEdit && !W.enterEdit.isStub) W.enterEdit(); return ''; }

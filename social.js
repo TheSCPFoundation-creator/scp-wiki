@@ -14,9 +14,23 @@
   function voter() { return W.user && W.user.id ? 'd' + String(W.user.id).replace(/[^0-9]/g, '') : dev(); }
   function mkey(s) { return String(s).replace(/[.$#\[\]\/\u0000-\u001f]/g, '_').slice(0, 40); }
   function call(method, path, body) {
-    return fetch(base() + '/' + path + '.json', { method: method, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    var q = path.indexOf('?'), url = base() + '/' + (q < 0 ? path : path.slice(0, q)) + '.json' + (q < 0 ? '' : path.slice(q));
+    return fetch(url, { method: method, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
   function ago(t) { var s = Math.max(0, Math.floor((Date.now() - t) / 1000)); if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago'; var d = Math.floor(s / 86400); return d < 30 ? d + (d === 1 ? ' day ago' : ' days ago') : new Date(t).toLocaleDateString('en-GB'); }
+  function cm() { return (W.doc && W.doc.cmod) || {}; }
+  function badWord(x) {
+    var ws = String(cm().words || '').split(/[\n,]+/).map(function (w) { return w.trim().toLowerCase(); }).filter(function (w) { return w.length > 1; }), t = ' ' + String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
+    return ws.some(function (w) { return t.indexOf(' ' + w.replace(/[^a-z0-9]+/g, ' ').trim() + ' ') >= 0; });
+  }
+  function slow() {
+    var c = cm().slow || {}, sec = c.sec == null ? 20 : +c.sec, now = Date.now(), until = +ls('scp-cpause') || 0, burst = c.burst == null ? 5 : +c.burst, pause = +c.pause || 10;
+    if (until > now) return 'Posting is paused for you for ' + Math.ceil((until - now) / 60000) + ' more minute(s).';
+    var last = +ls('scp-clast') || 0; if (now - last < sec * 1000) return 'Please wait ' + Math.max(1, Math.ceil((sec * 1000 - (now - last)) / 1000)) + ' seconds between posts.';
+    if (burst > 0) { var arr = []; try { arr = JSON.parse(ls('scp-cposts') || '[]'); } catch (e) {} arr = arr.filter(function (t) { return now - t < 600000; }); if (arr.length >= burst) { ls('scp-cpause', String(now + pause * 60000)); return 'Too many posts in a short time. Posting is paused for ' + pause + ' minutes.'; } }
+    return '';
+  }
+  function logPost() { var arr = []; try { arr = JSON.parse(ls('scp-cposts') || '[]'); } catch (e) {} arr.push(Date.now()); ls('scp-cposts', JSON.stringify(arr.slice(-20))); ls('scp-clast', String(Date.now())); }
   var banned = null, banAt = 0;
   function loadBans() { if (banned && Date.now() - banAt < 60000) return Promise.resolve(banned); return call('GET', 'mod/ban').then(function (b) { banned = b || {}; banAt = Date.now(); return banned; }).catch(function () { banned = banned || {}; return banned; }); }
   function needLogin(s) { return s.need === 'discord' && !W.user; }
@@ -49,7 +63,7 @@
     var closed = s.closes && Date.parse(s.closes) && Date.now() > Date.parse(s.closes) + 86399000; if (closed) return;
     loadBans().then(function (b) {
       if (b[voter()]) return pollDraw(el, s, el._v || {}, 'You cannot vote here.');
-      var id = opt.dataset.opt; call('PUT', 'polls/' + s.id + '/v/' + voter(), id).then(function () { el._v = el._v || {}; el._v[voter()] = id; pollDraw(el, s, el._v); pollInit(el); }).catch(function () { pollDraw(el, s, el._v || {}, 'Your vote did not go through. Try again.'); });
+      var id = opt.dataset.opt; call('PUT', 'polls/' + s.id + '/v/' + voter(), id).then(function () { el._v = el._v || {}; el._v[voter()] = id; if (W.bump) W.bump('o'); pollDraw(el, s, el._v); pollInit(el); }).catch(function () { pollDraw(el, s, el._v || {}, 'Your vote did not go through. Try again.'); });
     });
   }
 
@@ -71,18 +85,18 @@
   }
   function cmtHtml(k, c, s, v, re) {
     var rid = W.roleFor && W.roleFor(c.id), txt = c.x === DASH && c.s ? '' : '<p>' + esc(c.x) + '</p>';
-    return '<div class="cmt' + (re ? ' re' : '') + '" data-id="' + esc(k) + '"><div class="cmt-h">' + (rid ? W.badge(rid) : '') + '<b' + (rid ? ' style="' + W.nameCss(rid) + '"' : '') + '>' + esc(c.n || 'Visitor') + '</b>' + (String(c.id || '').charAt(0) === 'd' ? '<em title="Signed in with Discord">Discord</em>' : '') + (c.s ? starStr(c.s) : '') + '<span>' + esc(ago(c.t || 0)) + '</span>' + (c.id === v ? '<button type="button" class="cmt-x" data-act="del" aria-label="Delete your post">Delete</button>' : '') + '</div>' + txt + (s.type === 'qa' && !re ? '<button type="button" class="cmt-re" data-act="reply">Reply</button><div class="cmt-rf" hidden></div>' : '') + '</div>';
+    return '<div class="cmt' + (re ? ' re' : '') + '" data-id="' + esc(k) + '"><div class="cmt-h">' + (rid ? W.badge(rid) : '') + '<b' + (rid ? ' style="' + W.nameCss(rid) + '"' : '') + '>' + esc(c.n || 'Visitor') + '</b>' + (W.badgesFor ? W.badgesFor(c) : '') + (c.pin ? '<em class="ok">' + (s.type === 'reviews' ? 'Staff pick' : 'Pinned') + '</em>' : '') + (c.h ? '<em class="wait">Waiting for approval</em>' : '') + (String(c.id || '').charAt(0) === 'd' ? '<em title="Signed in with Discord">Discord</em>' : '') + (c.s ? starStr(c.s) : '') + '<span>' + esc(ago(c.t || 0)) + '</span>' + (c.id === v ? '<button type="button" class="cmt-x" data-act="del" aria-label="Delete your post">Delete</button>' : '<button type="button" class="cmt-x" data-act="report" aria-label="Report this post">Report</button>') + '</div>' + txt + (s.type === 'qa' && !re ? '<button type="button" class="cmt-re" data-act="reply">Reply</button><div class="cmt-rf" hidden></div>' : '') + '</div>';
   }
   function listDraw(el, s, data) {
-    var l = $('[data-list]', el), sm = $('[data-sum]', el), v = voter(), keys = Object.keys(data || {}), ty = s.type;
-    if (sm) { var rs = keys.map(function (k) { return +(data[k] || {}).s || 0; }).filter(Boolean), n = rs.length, avg = n ? rs.reduce(function (a, b) { return a + b; }, 0) / n : 0; sm.innerHTML = n ? '<div class="rv-big"><b>' + avg.toFixed(1) + '</b>' + starStr(avg) + '<small>' + n + ' review' + (n === 1 ? '' : 's') + '</small></div><div class="rv-bars">' + [5, 4, 3, 2, 1].map(function (q) { var c = rs.filter(function (x) { return x === q; }).length; return '<div><span>' + q + '★</span><i><u style="width:' + Math.round(c / n * 100) + '%"></u></i><em>' + c + '</em></div>'; }).join('') + '</div>' : ''; }
+    var l = $('[data-list]', el), sm = $('[data-sum]', el), v = voter(), ty = s.type, keys = Object.keys(data || {}).filter(function (k) { var c = data[k]; return c && (!c.h || c.id === v); });
+    if (sm) { var rs = keys.filter(function (k) { return !data[k].h; }).map(function (k) { return +(data[k] || {}).s || 0; }).filter(Boolean), n = rs.length, avg = n ? rs.reduce(function (a, b) { return a + b; }, 0) / n : 0; sm.innerHTML = n ? '<div class="rv-big"><b>' + avg.toFixed(1) + '</b>' + starStr(avg) + '<small>' + n + ' review' + (n === 1 ? '' : 's') + '</small></div><div class="rv-bars">' + [5, 4, 3, 2, 1].map(function (q) { var c = rs.filter(function (x) { return x === q; }).length; return '<div><span>' + q + '★</span><i><u style="width:' + Math.round(c / n * 100) + '%"></u></i><em>' + c + '</em></div>'; }).join('') + '</div>' : ''; }
     if (!l) return; var out = '';
     if (ty === 'qa') {
-      var tops = keys.filter(function (k) { return data[k] && data[k].x && !data[k].p; }).sort().reverse(), rep = {};
+      var tops = keys.filter(function (k) { return data[k] && data[k].x && !data[k].p; }).sort().reverse().sort(function (a, b) { return (data[b].pin ? 1 : 0) - (data[a].pin ? 1 : 0); }), rep = {};
       keys.forEach(function (k) { var c = data[k]; if (c && c.x && c.p) (rep[c.p] = rep[c.p] || []).push(k); });
       out = tops.map(function (k) { var rl = (rep[k] || []).sort(), ans = rl.some(function (r) { return W.roleFor && W.roleFor(data[r].id); }); return '<div class="qa">' + cmtHtml(k, data[k], s, v, false).replace('<div class="cmt-h">', '<div class="cmt-h">' + (ans ? '<em class="ok">Answered</em>' : '')) + rl.map(function (r) { return cmtHtml(r, data[r], s, v, true); }).join('') + '</div>'; }).join('');
     } else {
-      var ks = keys.filter(function (k) { return data[k] && data[k].x; }).sort(function (a, b) { return (data[b].t || 0) - (data[a].t || 0); });
+      var ks = keys.filter(function (k) { return data[k] && data[k].x; }).sort(function (a, b) { return (data[b].pin ? 1 : 0) - (data[a].pin ? 1 : 0) || (data[b].t || 0) - (data[a].t || 0); });
       out = ks.map(function (k) { return cmtHtml(k, data[k], s, v, false); }).join('');
     }
     l.innerHTML = out || '<p class="po-msg">' + (ty === 'qa' ? 'No questions yet. Ask the first one.' : ty === 'reviews' ? 'No reviews yet.' : ty === 'guestbook' ? 'Nobody has signed yet. Be the first.' : 'No comments yet. Be the first.') + '</p>';
@@ -101,20 +115,23 @@
     if (rv && !star) { fm.textContent = 'Pick a star rating first.'; return; }
     if (!rv && x.length < 2) { fm.textContent = 'Write something first.'; return; }
     if (s.noLinks !== false && /(https?:\/\/|www\.|discord\.gg)/i.test(x)) { fm.textContent = 'Links are not allowed here.'; return; }
-    var last = +ls('scp-clast') || 0; if (Date.now() - last < 20000) { fm.textContent = 'Please wait a few seconds between posts.'; return; }
-    var rec = { n: name, id: voter(), t: Date.now(), x: x || DASH }; if (rv) rec.s = star; if (parent) rec.p = parent;
+    var sl = slow(); if (sl) { fm.textContent = sl; return; }
+    var cmo = cm(), held = !!(cmo.hold || s.hold);
+    if (badWord(x + ' ' + name)) { if (cmo.wordMode === 'hold') held = true; else { fm.textContent = 'That contains a word that is not allowed here.'; return; } }
+    var rec = { n: name, id: voter(), t: Date.now(), x: x || DASH }; if (rv) rec.s = star; if (parent) rec.p = parent; if (held) rec.h = 1;
+    var mb = W.myBadges ? W.myBadges() : []; if (mb.length) rec.b = mb.slice(0, 6);
     btn.disabled = true; fm.textContent = 'Posting…';
     loadBans().then(function (b) {
       if (b[voter()]) { fm.textContent = 'You cannot post here.'; btn.disabled = false; return; }
       var req = rv ? call('PUT', 'comments/' + s.id + '/' + mkey(voter()), rec).then(function () { return { name: mkey(voter()) }; }) : call('POST', 'comments/' + s.id, rec);
-      req.then(function (r) { ls('scp-clast', String(Date.now())); if (nI) ls('scp-cname', name); t.value = ''; el._cm = el._cm || {}; el._cm[r.name] = rec; listDraw(el, s, el._cm); if (!parent) { var fm2 = $('[data-fm]', el); if (fm2) fm2.textContent = rv ? 'Thanks for your review.' : 'Posted.'; } btn.disabled = false; })
+      req.then(function (r) { logPost(); if (W.bump) { W.bump('p'); if (rv) W.bump('rv'); } if (nI) ls('scp-cname', name); t.value = ''; el._cm = el._cm || {}; el._cm[r.name] = rec; listDraw(el, s, el._cm); if (!parent) { var fm2 = $('[data-fm]', el); if (fm2) fm2.textContent = held ? 'Thanks. A moderator will check it before it shows to others.' : rv ? 'Thanks for your review.' : 'Posted.'; } btn.disabled = false; })
         .catch(function () { fm.textContent = 'Could not post. Try again in a moment.'; btn.disabled = false; });
     });
   }
   function react(btn) {
     var el = btn.closest('[data-soc]'), s = sec(el.dataset.sid), k = btn.dataset.e, v = voter(); if (!s || editing()) return;
     if (needLogin(s)) return; el._rx = el._rx || {}; var on = !!(el._rx[k] && el._rx[k][v]);
-    loadBans().then(function (b) { if (b[v]) return; el._rx[k] = el._rx[k] || {}; if (on) delete el._rx[k][v]; else el._rx[k][v] = 1; rxDraw(el, s, el._rx); call(on ? 'DELETE' : 'PUT', 'react/' + s.id + '/' + k + '/' + v, on ? undefined : 1).catch(function () {}); });
+    loadBans().then(function (b) { if (b[v]) return; el._rx[k] = el._rx[k] || {}; if (on) delete el._rx[k][v]; else el._rx[k][v] = 1; rxDraw(el, s, el._rx); call(on ? 'DELETE' : 'PUT', 'react/' + s.id + '/' + k + '/' + v, on ? undefined : 1).catch(function () {}); if (!on && W.bump) W.bump('r'); });
   }
 
   document.addEventListener('click', function (e) {
@@ -125,6 +142,7 @@
     else if (a === 'post') post(b); else if (a === 'rx') react(b);
     else if (a === 'star') { el._star = +b.dataset.n; all('[data-act="star"]', el).forEach(function (x) { x.classList.toggle('on', +x.dataset.n <= el._star); }); }
     else if (a === 'reply') { var rf = b.parentNode.querySelector('.cmt-rf'); if (!rf) return; if (!rf.hidden) { rf.hidden = true; return; } var sx = sec(el.dataset.sid); rf.innerHTML = (W.user ? '' : '<input type="text" class="cmt-n" maxlength="24" placeholder="Your name" value="' + esc(ls('scp-cname') || '') + '">') + '<textarea class="cmt-t" maxlength="' + (+sx.maxLen || 300) + '" rows="2" placeholder="Write a reply"></textarea><div class="cmt-row"><span class="po-msg" data-fm></span><button type="button" class="soc-btn go" data-act="sendreply">Reply</button></div>'; rf.hidden = false; }
+    else if (a === 'report') { var rc = b.closest('.cmt'), rk = el.dataset.sid + '~' + rc.dataset.id, done = []; try { done = JSON.parse(ls('scp-reported') || '[]'); } catch (x) {} if (done.indexOf(rk) >= 0) { b.textContent = 'Reported'; return; } b.textContent = 'Reporting…'; call('PUT', 'reports/' + rk + '/' + voter(), Date.now()).then(function () { done.push(rk); ls('scp-reported', JSON.stringify(done.slice(-100))); b.textContent = 'Reported. Thanks'; b.disabled = true; }).catch(function () { b.textContent = 'Could not report'; }); }
     else if (a === 'sendreply') post(b, b.closest('.cmt').dataset.id);
     else if (a === 'del') { var c = b.closest('.cmt'); if (c && el._cm) { call('DELETE', 'comments/' + el.dataset.sid + '/' + c.dataset.id).catch(function () {}); delete el._cm[c.dataset.id]; listDraw(el, sec(el.dataset.sid), el._cm); } }
   });

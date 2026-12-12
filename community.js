@@ -34,7 +34,11 @@
   var me = ss('scp-cm-id'), lastPage = null, hb = null, t0 = Date.now(), pagesSeen = 0, ended = false, clicks = 0, errs = 0;
   if (!me) { me = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); ss('scp-cm-id', me); }
   function pid() { return key(W.curPageId ? W.curPageId() : 'home'); }
-  function beat() { if (!active()) return; send('PUT', 'presence/' + me, { t: Date.now(), p: lastPage || pid(), d: dev, b: br, o: os, s: t0, n: pagesSeen }); }
+  function beat() {
+    if (!active()) return; var rec = { t: Date.now(), p: lastPage || pid(), d: dev, b: br, o: os, s: t0, n: pagesSeen };
+    if (W.act && W.act.on()) { W.act.seal(W.act.who()).then(function (c) { if (c) rec.c = c; send('PUT', 'presence/' + me, rec); }); } else send('PUT', 'presence/' + me, rec);
+  }
+  W.cm.beat = beat;
   function loadBucket() {
     try { var n = performance.getEntriesByType('navigation')[0]; if (!n) return; var s = (n.loadEventEnd || n.domContentLoadedEventEnd) / 1000; if (!(s > 0)) return; send('PUT', 'stats/load/' + (s < 1 ? 'Under 1s' : s < 2 ? '1 to 2s' : s < 4 ? '2 to 4s' : '4s or more'), inc()); } catch (e) {}
   }

@@ -184,7 +184,7 @@
     var cls = 'sec sec-' + s.type + (s.type === 'title' ? ' size-' + s.size : '');
     var a = s.anim || {}, fa = '';
     if (a.in) fa += ' data-fx-in="' + esc(a.in) + '"'; if (a.text) fa += ' data-fx-text="' + esc(a.text) + '"'; if (a.loop) fa += ' data-fx-loop="' + esc(a.loop) + '" data-fx-tgt="' + esc(a.tgt || 'img') + '"'; if (a.hover) fa += ' data-fx-hover="' + esc(a.hover) + '"'; if (a.par) fa += ' data-fx-par="' + (+a.par || 0) + '"';
-    if (fa) { fa += ' data-fx-dur="' + (a.dur || 700) + '" data-fx-delay="' + (a.delay || 0) + '" data-fx-stg="' + (a.stg || 0) + '" data-fx-once="' + (a.again ? 0 : 1) + '"'; css += '--fx-dur:' + (a.dur || 700) + 'ms;--fx-delay:' + (a.delay || 0) + 'ms;--fx-stg:' + (a.stg || 0) + 'ms;--fx-loop:' + (a.speed || 3000) + 'ms;'; }
+    if (fa) { fa += ' data-fx-dur="' + (a.dur || 700) + '" data-fx-tdur="' + (a.tdur || 1200) + '" data-fx-delay="' + (a.delay || 0) + '" data-fx-stg="' + (a.stg || 0) + '" data-fx-once="' + (a.again ? 0 : 1) + '"'; css += '--fx-dur:' + (a.dur || 700) + 'ms;--fx-delay:' + (a.delay || 0) + 'ms;--fx-stg:' + (a.stg || 0) + 'ms;--fx-loop:' + (a.speed || 3000) + 'ms;'; }
     return '<section class="' + cls + '" data-sid="' + s.id + '"' + fa + (s.bgImg ? ' data-bgimg' : '') + ' style="' + css + '">' + (R[s.type] ? R[s.type](s) : '') + '</section>';
   }
 

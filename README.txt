@@ -27,4 +27,6 @@ FILES
 - data.js                        empty starter content (nothing private)
 - staff.dat                      scrambled editing tools
 - edits.js                       made by "Update site". Do not upload your own.
+activity.js  (the private activity log; entries are scrambled so only staff can read them)
+display.js   (the "Aa" button: light mode, high contrast, bigger text)
 badges.js    role labels (icon and gradient names) and VIP-only sections for visitors

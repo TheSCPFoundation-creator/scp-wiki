@@ -48,19 +48,19 @@
   }
   function runText(sec, delay) {
     var kind = sec.dataset.fxText; if (!kind || reduce || editing() && !sec.classList.contains('fx-demo')) return;
-    var dur = +sec.dataset.fxDur || 1200, off = delay || 0;
+    var dur = +sec.dataset.fxTdur || 1200, off = delay || 0;
     targets(sec).forEach(function (el, idx) {
       if (el._fxOrig == null) el._fxOrig = el.innerHTML; else if (el.innerHTML !== el._fxOrig) el.innerHTML = el._fxOrig; el._fxKill = false;
       var start = off + idx * 160;
       if (kind === 'typewriter' || kind === 'scramble') {
         var nodes = textNodes(el), full = nodes.map(function (x) { return x.nodeValue; }), tot = full.join('').length; if (!tot) return; nodes.forEach(function (x) { x.nodeValue = ''; });
-        var t0 = performance.now() + start, per = Math.max(12, dur / tot);
+        var t0 = performance.now() + start, per = Math.max(3, dur / tot), tail = Math.min(30, 6 + Math.round(dur / 700));
         (function tick(now) {
           if (el._fxKill) return; var c = Math.max(0, Math.floor((now - t0) / per)), left = c, done = c >= tot;
           nodes.forEach(function (x, i) {
             var s = full[i], k = Math.min(s.length, left); left -= k;
             if (kind === 'typewriter') { x.nodeValue = s.slice(0, k); }
-            else { var out = s.slice(0, k), rest = s.slice(k, k + 6).replace(/\S/g, function () { return GL[Math.floor(Math.random() * GL.length)]; }); x.nodeValue = out + (c >= tot ? '' : rest); }
+            else { var out = s.slice(0, k), rest = s.slice(k, k + tail).replace(/\S/g, function () { return GL[Math.floor(Math.random() * GL.length)]; }); x.nodeValue = out + (c >= tot ? '' : rest); }
           });
           if (!done) requestAnimationFrame(tick);
         })(performance.now());

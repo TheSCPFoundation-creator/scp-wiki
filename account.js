@@ -35,9 +35,9 @@
       var c = cfg(), h = '';
       if (c.clientId) {
         if (W.user) h += '<span class="account"><img src="' + esc(avatar(W.user)) + '" alt=""><span class="acc-name" title="' + esc(W.user.name) + '">' + esc(W.user.name) + '</span>' + (W.isDiscordMod() ? '<button class="acc-btn mod" id="dc-edit">Edit site</button>' : '') + '<button class="acc-btn" id="dc-logout">Log out</button></span>';
-        else h += '<button class="acc-btn discord" id="dc-login">Log in with Discord</button>';
+        else h += '<button class="acc-btn discord" id="dc-login">Log in<span class="acc-more"> with Discord</span></button>';
       }
-      else h += '<button class="acc-btn discord" id="dc-login">Log in with Discord</button>';
+      else h += '<button class="acc-btn discord" id="dc-login">Log in<span class="acc-more"> with Discord</span></button>';
       if (c.clientId && c.allowCode) h += MOD;
       return h;
     },

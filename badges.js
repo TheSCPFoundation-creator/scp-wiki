@@ -13,6 +13,23 @@
   /* the little label: icon + name in the role's gradient */
   W.badge = function (id, extra) { var r = W.role(id); if (!r) return ''; return '<span class="rb" title="' + esc(r.name) + '"><i>' + ico(r) + '</i><b style="' + W.nameCss(id) + '">' + esc(extra || r.name) + '</b></span>'; };
 
+  /* ---------- custom badges (earned for doing things, or given by staff) ---------- */
+  function cbs() { return (W.doc && W.doc.cbadges) || []; }
+  function stats() { var o = {}; try { o = JSON.parse(ls('scp-bstat') || '{}') || {}; } catch (e) {} return o; }
+  W.bump = function (k) { var o = stats(); o[k] = (+o[k] || 0) + 1; if (!o.f) o.f = Date.now(); ls('scp-bstat', JSON.stringify(o)); };
+  try { if (!window.sessionStorage.getItem('scp-bv')) { window.sessionStorage.setItem('scp-bv', '1'); W.bump('v'); } } catch (e) {}
+  var RULE = { visits: 'v', posts: 'p', reacts: 'r', votes: 'o', reviews: 'rv' };
+  /* the badges this device has earned (stamped onto its posts) */
+  W.myBadges = function () {
+    var o = stats(), days = o.f ? Math.floor((Date.now() - o.f) / 86400000) : 0;
+    return cbs().filter(function (b) { if (b.rule === 'manual') return false; if (b.rule === 'days') return days >= (+b.n || 1); if (b.rule === 'discord') return !!W.user; return (+o[RULE[b.rule]] || 0) >= (+b.n || 1); }).map(function (b) { return b.id; });
+  };
+  W.cbadge = function (b) { var g = 'linear-gradient(90deg,' + esc(b.c1 || '#2ee06b') + ',' + esc(b.c2 || b.c1 || '#2ee06b') + ')'; return '<span class="rb cb" title="' + esc(b.name) + '"><i>' + esc(String(b.icon || '').slice(0, 4)) + '</i><b style="background:' + g + ';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent">' + esc(b.name) + '</b></span>'; };
+  W.badgesFor = function (c) {
+    var ids = {}; ((c && c.b) || []).forEach(function (i) { ids[i] = 1; }); (((W.doc && W.doc.badgeOf) || {})[c && c.id] || []).forEach(function (i) { ids[i] = 1; });
+    return cbs().filter(function (b) { return ids[b.id]; }).map(W.cbadge).join('');
+  };
+
   var css = document.createElement('style');
   css.textContent = [
     '.rb{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:1px 9px 1px 6px;border:1px solid var(--line);border-radius:99px;background:color-mix(in srgb,var(--surface) 80%,transparent);font:600 12px/1.6 var(--font-body);vertical-align:middle;white-space:nowrap}',
