@@ -34,6 +34,7 @@
     return { key: key, has: has, attr: ' data-link="' + key + '"' + (has && !E() ? ' role="button" tabindex="0"' : '') };
   }
 
+  W.T = T; W.TI = TI; W.linkAttr = linkAttr; W.stCss = stCss;
   /* ---------- section renderers ---------- */
   var R = {};
   R.hero = function (s) {
@@ -61,10 +62,12 @@
     var items = s.items.filter(function (i) { return edit || !s.filter || f === 'All' || i.tag === f; });
     var cards = items.map(function (it) {
       var la = linkAttr(s, it.id), clickable = la.has || it.details;
-      return '<div class="card' + (clickable ? ' clickable' : '') + '" data-iid="' + it.id + '"' + la.attr + (clickable && !edit && !la.has ? ' role="button" tabindex="0"' : '') + ' style="' + (it.bg ? 'background:' + esc(it.bg) + ';' : '') + '">' +
-        (it.img ? '<img class="cardimg" src="' + esc(it.img) + '" alt="">' : '') + (it.swatch ? '<span class="swatch" style="background:' + esc(it.swatch) + '"></span>' : '') +
+      var bk = s.id + '|' + it.id + '~b', bhas = !!D().links[bk] || !!it.url || !!it.details, imgst = s.imgR ? ' style="aspect-ratio:' + esc(String(s.imgR).replace(':', ' / ')) + ';object-fit:cover;height:auto"' : '',
+        btnH = (it.btn || edit) ? TI(s, it, 'btn', 'span', 'btn look-' + esc(s.btnLook || 'filled') + (bhas ? ' linked' : ''), 'Button text', { opt: 1, attr: ' data-link="' + bk + '"' + (bhas && !edit ? ' role="button" tabindex="0"' : '') }) : '';
+      return '<div class="card' + (s.clear ? ' clear' : '') + (clickable ? ' clickable' : '') + '" data-iid="' + it.id + '"' + la.attr + (clickable && !edit && !la.has ? ' role="button" tabindex="0"' : '') + ' style="' + (it.bg ? 'background:' + esc(it.bg) + ';' : '') + '">' +
+        (it.img ? '<img class="cardimg" src="' + esc(it.img) + '" alt=""' + imgst + '>' : (edit ? '<div class="gal-empty cardadd"><span><b>＋ Add picture</b></span></div>' : '')) + (it.swatch ? '<span class="swatch" style="background:' + esc(it.swatch) + '"></span>' : '') +
         (it.tag ? '<span class="tag" style="color:' + esc(it.tagColor) + ';' + esc(stCss(s.st[it.id + '.tag'])) + '" data-k="' + s.id + '|' + it.id + '|tag">' + esc(it.tag) + '</span>' : '') +
-        TI(s, it, 'title', 'h4', '', 'Title') + TI(s, it, 'sub', 'span', 'meta', 'Subtitle', { opt: 1 }) + TI(s, it, 'text', 'p', '', 'Text', { opt: 1, ml: 1 }) + TI(s, it, 'meta', 'span', 'meta', 'Small line', { opt: 1 }) + '</div>';
+        TI(s, it, 'title', 'h4', '', 'Title') + TI(s, it, 'sub', 'span', 'meta', 'Subtitle', { opt: 1 }) + TI(s, it, 'text', 'p', '', 'Text', { opt: 1, ml: 1 }) + TI(s, it, 'meta', 'span', 'meta', 'Small line', { opt: 1 }) + btnH + '</div>';
     }).join('');
     if (edit) cards += '<button class="addtile" data-additem="' + s.id + '">＋ Add card</button>';
     else if (!cards) cards = '<div class="empty">No entries here yet.</div>';
@@ -319,9 +322,11 @@
     if (!s) return;
     var ref = D().links[key];
     if (ref) return W.go(ref);
+    if (a[1] === '_' && s.url) { var su = safeUrl(s.url); if (su) window.open(su, '_blank', 'noopener'); return; }
+    var btnHit = /~b$/.test(a[1]); a[1] = String(a[1]).replace(/~b$/, '');
     var it = s.items && s.items.filter(function (x) { return x.id === a[1]; })[0];
     if (it && it.url) { var u = safeUrl(it.url); if (u) window.open(u, '_blank', 'noopener'); return; }
-    if (it && (it.details || s.look === 'file')) openCard(s, it);
+    if (it && (it.details || s.look === 'file') && !(btnHit && !it.details)) openCard(s, it);
   }
   W.activate = activate; W.openCard = openCard;
 

@@ -167,7 +167,7 @@
   };
   W.cleanLinks = function () {
     var d = W.doc, valid = { 'g|announce': 1 }, ok = {};
-    Object.keys(d.secs).forEach(function (sid) { if (!W.pageOf(sid)) return; valid[sid + '|_'] = 1; (d.secs[sid].items || []).forEach(function (i) { valid[sid + '|' + i.id] = 1; }); });
+    Object.keys(d.secs).forEach(function (sid) { if (!W.pageOf(sid)) return; valid[sid + '|_'] = 1; (d.secs[sid].items || []).forEach(function (i) { valid[sid + '|' + i.id] = 1; valid[sid + '|' + i.id + '~b'] = 1; }); });
     W.targets().pages.concat(W.targets().secs, W.targets().extras).forEach(function (t) { ok[t.ref] = 1; });
     Object.keys(d.links).forEach(function (k) { if (!valid[k] || !ok[d.links[k]]) delete d.links[k]; });
     Object.keys(d.nodes).forEach(function (k) { if (!ok[k]) delete d.nodes[k]; });
@@ -193,7 +193,7 @@
       var d = W.doc, p = W.pageOf(sid), o = d.secs[sid], c = clone(o), map = {};
       c.id = W.uid('s'); c.name = o.name + ' copy';
       (c.items || []).forEach(function (it, k) { var nid = W.uid('i'); map[it.id] = nid; Object.keys(c.st).forEach(function (key) { if (key.indexOf(it.id + '.') === 0) { c.st[nid + key.slice(it.id.length)] = c.st[key]; delete c.st[key]; } }); it.id = nid; });
-      Object.keys(d.links).slice().forEach(function (k) { var a = k.split('|'); if (a[0] === sid) d.links[c.id + '|' + (a[1] === '_' ? '_' : (map[a[1]] || a[1]))] = d.links[k]; });
+      Object.keys(d.links).slice().forEach(function (k) { var a = k.split('|'); if (a[0] === sid) d.links[c.id + '|' + (a[1] === '_' ? '_' : (map[a[1].replace(/~b$/, '')] ? map[a[1].replace(/~b$/, '')] + (/~b$/.test(a[1]) ? '~b' : '') : a[1]))] = d.links[k]; });
       d.secs[c.id] = c; p.sections.splice(p.sections.indexOf(sid) + 1, 0, c.id); return c;
     },
     delSection: function (sid) { var p = W.pageOf(sid); p.sections.splice(p.sections.indexOf(sid), 1); delete W.doc.secs[sid]; W.cleanLinks(); },
@@ -206,6 +206,7 @@
       var s = W.doc.secs[sid], i = s.items.findIndex(function (x) { return x.id === iid; }), c = clone(s.items[i]); c.id = W.uid('i');
       Object.keys(s.st).slice().forEach(function (k) { if (k.indexOf(iid + '.') === 0) s.st[c.id + k.slice(iid.length)] = s.st[k]; });
       var lk = W.doc.links[sid + '|' + iid]; if (lk) W.doc.links[sid + '|' + c.id] = lk;
+      var lk2 = W.doc.links[sid + '|' + iid + '~b']; if (lk2) W.doc.links[sid + '|' + c.id + '~b'] = lk2;
       s.items.splice(i + 1, 0, c); return c;
     },
     delItem: function (sid, iid) {
