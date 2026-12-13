@@ -67,10 +67,10 @@
     }
     if (!hit) throw new Error('bad key');
     var plain = dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.n) }, await mkKey(hit.mk), unb64(o.c)));
-    return { plain: plain, role: hit.role || 'editor', name: hit.name || '', id: hit.id, mk: hit.mk, root: !!hit.root };
+    return { plain: plain, role: hit.role || 'editor', name: hit.name || '', id: hit.id, mk: hit.mk, root: !!hit.root, bypass: !!hit.bypass, exp: hit.exp || 0 };
   }
-  async function mkSlot(pass, id, role, name, mk) {
-    var dk = await kdf(pass, unb64(G.env.s), G.env.i || ITER), iv = rand(12), ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, dk, enc.encode(JSON.stringify({ mk: mk, role: role, name: name })));
+  async function mkSlot(pass, id, role, name, mk, extra) {
+    var dk = await kdf(pass, unb64(G.env.s), G.env.i || ITER), iv = rand(12), ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, dk, enc.encode(JSON.stringify(Object.assign({ mk: mk, role: role, name: name }, extra || {}))));
     return { id: id, n: b64(iv), c: b64(new Uint8Array(ct)) };
   }
   async function pack() {
@@ -97,7 +97,7 @@
   G.logPriv = async function () { var p = plainObj(); if (!p.logPriv || !G.can('logs')) return null; return crypto.subtle.importKey('pkcs8', unb64(p.logPriv), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']); };
   /* the owner code is made when staff.dat is built (not on the website). It is a separate lock that is re-wrapped whenever the master key changes. */
   G.root = false; G.freshOwner = '';
-  G.rank = function (id) { if (id === 'owner') return 0; var rs = (W.doc && W.doc.roles) || [], i = rs.map(function (r) { return r.id; }).indexOf(id); return i < 0 ? 999 : i; };
+  G.rank = function (id) { if (id === 'owner') return 0; var rs = (W.doc && W.doc.roles) || [], i = rs.map(function (r) { return r.id; }).indexOf(id); return i < 0 ? 999 : i + 1; };
   G.myRank = function () { return G.root ? -1 : G.rank(G.role); };
   G.below = function (id) { return G.rank(id) > G.myRank(); };
   function need(id) { if (!G.below(id)) throw new Error('That role is at or above yours. Only the owner code can change it.'); }
@@ -113,13 +113,29 @@
   G.setKey = async function (k) {
     if (!G.v2) throw new Error('This staff.dat is too old. Upload the newest one from the zip first.');
     if (!G.can('sec')) throw new Error('Your role cannot change the access code.');
-    var p = plainObj(); p.starter = false; p.roster = p.roster || {};
+    var p = plainObj(); p.starter = false; p.roster = p.roster || {}; p.bypass = [];
     if (!Object.keys(p.roster).length && discordOn() && !G.root) {
       if (!myId()) throw new Error('Log in with Discord on the site first (top right). Your Discord ID is then put on the staff list as the owner.');
       p.roster[myId()] = { name: W.user.name || 'Owner', role: 'owner' };
     }
     G.mk = b64(rand(32)); G.env.slots = [await mkSlot(k, 'acc', 'owner', 'Staff', G.mk)]; try { if (W.act) W.act.log('staff', 'Changed the access code'); } catch (e) {}
     G.pass = k; G.key = G.mk; G.starter = false; await commit(p);
+  };
+  /* secret bypass keys: a spare key that opens the tools without a Discord login. Each is its own slot in staff.dat, so it can be taken away on its own. */
+  G.bypassList = function () { try { return plainObj().bypass || []; } catch (e) { return []; } };
+  G.makeBypass = async function (label, role, hours) {
+    if (!G.v2 || !G.can('sec')) throw new Error('Your role cannot make bypass keys.'); need(role);
+    var key = genKey() + '-' + genKey().slice(0, 5), id = 'byp:' + rid(), exp = hours ? Date.now() + hours * 3600000 : 0, nm = 'Bypass: ' + (label || 'guest');
+    var p = plainObj(); p.bypass = p.bypass || []; p.bypass.push({ id: id, label: label || 'guest', role: role, by: G.name || 'staff', t: Date.now(), exp: exp });
+    G.env.slots = (G.env.slots || []).concat([await mkSlot(key, id, role, nm, G.mk, { bypass: 1, exp: exp })]); await commit(p);
+    try { if (W.act) W.act.log('staff', 'Made a bypass key: ' + (label || 'guest') + ' (' + role + ')'); } catch (e) {}
+    return key;
+  };
+  G.revokeBypass = async function (id) {
+    if (!G.v2 || !G.can('sec')) throw new Error('Not allowed.');
+    var p = plainObj(), b = (p.bypass || []).filter(function (x) { return x.id === id; })[0]; if (b) need(b.role);
+    p.bypass = (p.bypass || []).filter(function (x) { return x.id !== id; }); G.env.slots = (G.env.slots || []).filter(function (s) { return s.id !== id; }); await commit(p);
+    try { if (W.act) W.act.log('staff', 'Removed bypass key: ' + (b ? b.label : id)); } catch (e) {}
   };
   G.setPerson = async function (id, name, role) {
     if (!G.v2 || !G.can('accounts')) throw new Error('Not allowed.'); if (!/^\d{15,22}$/.test(id)) throw new Error('That does not look like a Discord ID (15 to 22 numbers).'); need(role);
@@ -155,7 +171,10 @@
     var p = JSON.parse(plain);
     /* who is this? the code opens the door, the Discord ID decides the role */
     var ro = p.roster || {}, rootIn = !!info.root || o.v !== 2, uid = myId(), who = { role: 'owner', name: rootIn ? 'Owner (owner code)' : '' };
-    if (!rootIn && Object.keys(ro).length) {
+    if (info.bypass) {
+      if (info.exp && info.exp < Date.now()) { note('Expired bypass key used'); return 'That bypass key has expired. Ask for a new one.'; }
+      who = { role: info.role, name: info.name }; note('Bypass key used: ' + info.name);
+    } else if (!rootIn && Object.keys(ro).length) {
       if (!uid) return 'DISCORD:The code is right. Now log in with Discord so the site knows who you are.';
       if (!ro[uid]) { note('Not on the staff list: ' + uid); return 'The code is right, but this Discord account is not on the staff list. Ask the owner to add you.'; }
       who = ro[uid];
